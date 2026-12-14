@@ -11,9 +11,11 @@ public class Application implements Serializable {
     private int userId;
     private String resumePath;
     private String coverLetter;
-    private String status; // APPLIED, UNDER_REVIEW, ACCEPTED, REJECTED
+    private String status; // APPLIED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, SELECTED, ACCEPTED, REJECTED, OFFER_RELEASED
     private int aiScore;
+    private String recruiterNotes;
     private Timestamp appliedAt;
+    private Timestamp updatedAt;
 
     // Joined fields
     private String jobTitle;
@@ -45,8 +47,14 @@ public class Application implements Serializable {
     public int getAiScore() { return aiScore; }
     public void setAiScore(int aiScore) { this.aiScore = aiScore; }
 
+    public String getRecruiterNotes() { return recruiterNotes; }
+    public void setRecruiterNotes(String recruiterNotes) { this.recruiterNotes = recruiterNotes; }
+
     public Timestamp getAppliedAt() { return appliedAt; }
     public void setAppliedAt(Timestamp appliedAt) { this.appliedAt = appliedAt; }
+
+    public Timestamp getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Timestamp updatedAt) { this.updatedAt = updatedAt; }
 
     public String getJobTitle() { return jobTitle; }
     public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }

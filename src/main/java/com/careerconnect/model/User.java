@@ -13,7 +13,14 @@ public class User implements Serializable {
     private String phone;
     private String role; // JOB_SEEKER, RECRUITER, ADMIN
     private String bio;
+    private String headline;
+    private String location;
+    private String linkedinUrl;
+    private String githubUrl;
     private String profilePic;
+    private boolean active = true;
+    private int failedLoginAttempts;
+    private Timestamp lockedUntil;
     private Timestamp createdAt;
 
     public User() {}
@@ -28,6 +35,7 @@ public class User implements Serializable {
         this.bio = bio;
         this.profilePic = profilePic;
         this.createdAt = createdAt;
+        this.active = true;
     }
 
     public int getId() { return id; }
@@ -51,8 +59,29 @@ public class User implements Serializable {
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
 
+    public String getHeadline() { return headline; }
+    public void setHeadline(String headline) { this.headline = headline; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public String getLinkedinUrl() { return linkedinUrl; }
+    public void setLinkedinUrl(String linkedinUrl) { this.linkedinUrl = linkedinUrl; }
+
+    public String getGithubUrl() { return githubUrl; }
+    public void setGithubUrl(String githubUrl) { this.githubUrl = githubUrl; }
+
     public String getProfilePic() { return profilePic; }
     public void setProfilePic(String profilePic) { this.profilePic = profilePic; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
+
+    public Timestamp getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(Timestamp lockedUntil) { this.lockedUntil = lockedUntil; }
 
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

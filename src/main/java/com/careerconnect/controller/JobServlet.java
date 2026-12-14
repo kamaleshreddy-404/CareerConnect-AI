@@ -1,19 +1,16 @@
 package com.careerconnect.controller;
 
-import com.careerconnect.dao.CategoryDAO;
-import com.careerconnect.dao.CompanyDAO;
-import com.careerconnect.dao.JobDAO;
 import com.careerconnect.model.Category;
 import com.careerconnect.model.Job;
 import com.careerconnect.model.User;
+import com.careerconnect.service.JobService;
 import com.google.gson.Gson;
-
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.List;
@@ -22,13 +19,11 @@ import java.util.List;
 public class JobServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
-    private JobDAO jobDAO = new JobDAO();
-    private CategoryDAO categoryDAO = new CategoryDAO();
-    private CompanyDAO companyDAO = new CompanyDAO();
-    private Gson gson = new Gson();
+    private final JobService jobService = new JobService();
+    private final Gson gson = new Gson();
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String path = request.getPathInfo();
         if (path == null) path = "/browse";
@@ -48,7 +43,7 @@ public class JobServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String path = request.getPathInfo();
         if (path == null) path = "/create";
@@ -60,6 +55,9 @@ public class JobServlet extends HttpServlet {
             case "/edit":
                 handleEditJob(request, response);
                 break;
+            case "/status":
+                handleToggleStatus(request, response);
+                break;
             case "/delete":
                 handleDeleteJob(request, response);
                 break;
@@ -69,20 +67,21 @@ public class JobServlet extends HttpServlet {
         }
     }
 
-    private void browseJobs(HttpServletRequest request, HttpServletResponse response) 
+    private void browseJobs(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String keyword = request.getParameter("keyword");
         String categoryStr = request.getParameter("category");
         String location = request.getParameter("location");
         String jobType = request.getParameter("type");
+        boolean featuredOnly = "true".equalsIgnoreCase(request.getParameter("featured"));
 
         int categoryId = 0;
         if (categoryStr != null && !categoryStr.isEmpty()) {
             try { categoryId = Integer.parseInt(categoryStr); } catch (NumberFormatException ignored) {}
         }
 
-        List<Job> jobsList = jobDAO.searchJobs(keyword, categoryId, location, jobType);
-        List<Category> categoriesList = categoryDAO.getAllCategories();
+        List<Job> jobsList = jobService.searchJobs(keyword, categoryId, location, jobType, featuredOnly);
+        List<Category> categoriesList = jobService.getAllCategories();
 
         request.setAttribute("jobs", jobsList);
         request.setAttribute("categories", categoriesList);
@@ -90,23 +89,25 @@ public class JobServlet extends HttpServlet {
         request.setAttribute("paramCategory", categoryId);
         request.setAttribute("paramLocation", location);
         request.setAttribute("paramType", jobType);
+        request.setAttribute("paramFeatured", featuredOnly);
 
         request.getRequestDispatcher("/jobs.jsp").forward(request, response);
     }
 
-    private void sendJobsJson(HttpServletRequest request, HttpServletResponse response) 
+    private void sendJobsJson(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
         String keyword = request.getParameter("keyword");
         String categoryStr = request.getParameter("category");
         String location = request.getParameter("location");
         String jobType = request.getParameter("type");
+        boolean featuredOnly = "true".equalsIgnoreCase(request.getParameter("featured"));
 
         int categoryId = 0;
         if (categoryStr != null && !categoryStr.isEmpty()) {
             try { categoryId = Integer.parseInt(categoryStr); } catch (NumberFormatException ignored) {}
         }
 
-        List<Job> jobs = jobDAO.searchJobs(keyword, categoryId, location, jobType);
+        List<Job> jobs = jobService.searchJobs(keyword, categoryId, location, jobType, featuredOnly);
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
@@ -115,7 +116,7 @@ public class JobServlet extends HttpServlet {
         out.flush();
     }
 
-    private void showJobDetail(HttpServletRequest request, HttpServletResponse response) 
+    private void showJobDetail(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String idStr = request.getParameter("id");
         if (idStr == null) {
@@ -123,8 +124,15 @@ public class JobServlet extends HttpServlet {
             return;
         }
 
-        int jobId = Integer.parseInt(idStr);
-        Job job = jobDAO.getJobById(jobId);
+        int jobId;
+        try {
+            jobId = Integer.parseInt(idStr);
+        } catch (NumberFormatException e) {
+            response.sendRedirect(request.getContextPath() + "/jobs/browse");
+            return;
+        }
+
+        Job job = jobService.getJobById(jobId);
         if (job == null) {
             response.sendRedirect(request.getContextPath() + "/jobs/browse");
             return;
@@ -134,7 +142,7 @@ public class JobServlet extends HttpServlet {
         request.getRequestDispatcher("/job-detail.jsp").forward(request, response);
     }
 
-    private void handleCreateJob(HttpServletRequest request, HttpServletResponse response) 
+    private void handleCreateJob(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession(false);
         User user = (session != null) ? (User) session.getAttribute("user") : null;
@@ -152,6 +160,8 @@ public class JobServlet extends HttpServlet {
         String jobType = request.getParameter("jobType");
         String salaryRange = request.getParameter("salaryRange");
         String experienceLevel = request.getParameter("experienceLevel");
+        String skillsCsv = request.getParameter("skillsCsv");
+        boolean featured = "on".equalsIgnoreCase(request.getParameter("featured")) || "true".equalsIgnoreCase(request.getParameter("featured"));
 
         Integer companyId = (Integer) session.getAttribute("companyId");
         Integer recruiterId = (Integer) session.getAttribute("recruiterId");
@@ -169,9 +179,11 @@ public class JobServlet extends HttpServlet {
         job.setJobType(jobType);
         job.setSalaryRange(salaryRange);
         job.setExperienceLevel(experienceLevel);
+        job.setSkillsCsv(skillsCsv);
+        job.setFeatured(featured);
         job.setStatus("ACTIVE");
 
-        if (jobDAO.createJob(job)) {
+        if (jobService.createJob(job)) {
             response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_posted");
         } else {
             request.setAttribute("error", "Failed to create job posting.");
@@ -179,38 +191,65 @@ public class JobServlet extends HttpServlet {
         }
     }
 
-    private void handleEditJob(HttpServletRequest request, HttpServletResponse response) 
+    private void handleEditJob(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
-        String title = request.getParameter("title");
-        int categoryId = Integer.parseInt(request.getParameter("categoryId"));
-        String description = request.getParameter("description");
-        String requirements = request.getParameter("requirements");
-        String location = request.getParameter("location");
-        String jobType = request.getParameter("jobType");
-        String salaryRange = request.getParameter("salaryRange");
-        String experienceLevel = request.getParameter("experienceLevel");
+        HttpSession session = request.getSession(false);
+        User user = (session != null) ? (User) session.getAttribute("user") : null;
+        if (user == null || !"RECRUITER".equals(user.getRole())) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
 
-        Job job = jobDAO.getJobById(jobId);
+        int jobId = Integer.parseInt(request.getParameter("jobId"));
+        Job job = jobService.getJobById(jobId);
         if (job != null) {
-            job.setTitle(title);
-            job.setCategoryId(categoryId);
-            job.setDescription(description);
-            job.setRequirements(requirements);
-            job.setLocation(location);
-            job.setJobType(jobType);
-            job.setSalaryRange(salaryRange);
-            job.setExperienceLevel(experienceLevel);
-            jobDAO.updateJob(job);
+            job.setTitle(request.getParameter("title"));
+            String catStr = request.getParameter("categoryId");
+            if (catStr != null && !catStr.isEmpty()) {
+                job.setCategoryId(Integer.parseInt(catStr));
+            }
+            job.setDescription(request.getParameter("description"));
+            job.setRequirements(request.getParameter("requirements"));
+            job.setLocation(request.getParameter("location"));
+            job.setJobType(request.getParameter("jobType"));
+            job.setSalaryRange(request.getParameter("salaryRange"));
+            job.setExperienceLevel(request.getParameter("experienceLevel"));
+            job.setSkillsCsv(request.getParameter("skillsCsv"));
+            job.setFeatured("on".equalsIgnoreCase(request.getParameter("featured")) || "true".equalsIgnoreCase(request.getParameter("featured")));
+            jobService.updateJob(job);
         }
 
         response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_updated");
     }
 
-    private void handleDeleteJob(HttpServletRequest request, HttpServletResponse response) 
+    private void handleToggleStatus(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
+        HttpSession session = request.getSession(false);
+        User user = (session != null) ? (User) session.getAttribute("user") : null;
+        if (user == null || !"RECRUITER".equals(user.getRole())) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
         int jobId = Integer.parseInt(request.getParameter("jobId"));
-        jobDAO.deleteJob(jobId);
+        String status = request.getParameter("status");
+        if ("ACTIVE".equals(status) || "CLOSED".equals(status)) {
+            jobService.updateJobStatus(jobId, status);
+        }
+        response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_updated");
+    }
+
+    private void handleDeleteJob(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        HttpSession session = request.getSession(false);
+        User user = (session != null) ? (User) session.getAttribute("user") : null;
+        if (user == null || !"RECRUITER".equals(user.getRole())) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        int jobId = Integer.parseInt(request.getParameter("jobId"));
+        jobService.deleteJob(jobId);
         response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_deleted");
     }
 }

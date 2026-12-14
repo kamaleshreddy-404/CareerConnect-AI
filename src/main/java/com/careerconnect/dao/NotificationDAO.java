@@ -69,6 +69,26 @@ public class NotificationDAO {
         return list;
     }
 
+    public int getUnreadCount(int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = FALSE")) {
+                ps.setInt(1, userId);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) return rs.getInt(1);
+            } catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        int c = 0;
+        for (Notification n : mockNotifications) {
+            if (n.getUserId() == userId && !n.isRead()) c++;
+        }
+        return c;
+    }
+
     public boolean markAsRead(int notificationId) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
@@ -90,5 +110,23 @@ public class NotificationDAO {
             }
         }
         return false;
+    }
+
+    public boolean markAllAsRead(int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("UPDATE notifications SET is_read = TRUE WHERE user_id = ?")) {
+                ps.setInt(1, userId);
+                return ps.executeUpdate() >= 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (Notification n : mockNotifications) {
+            if (n.getUserId() == userId) n.setRead(true);
+        }
+        return true;
     }
 }

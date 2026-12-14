@@ -6,11 +6,11 @@ import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.RequestDispatcher;
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -215,11 +215,11 @@ class RemainingControllersTest {
                     }
                     case "getWriter" -> { return new PrintWriter(writer); }
                     case "getOutputStream" -> {
-                        return new javax.servlet.ServletOutputStream() {
+                        return new jakarta.servlet.ServletOutputStream() {
                             @Override
                             public boolean isReady() { return true; }
                             @Override
-                            public void setWriteListener(javax.servlet.WriteListener writeListener) {}
+                            public void setWriteListener(jakarta.servlet.WriteListener writeListener) {}
                             @Override
                             public void write(int b) { writer.write(b); }
                             @Override

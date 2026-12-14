@@ -3,8 +3,7 @@ package com.careerconnect.dao;
 import com.careerconnect.model.Job;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class JobDAO {
 
@@ -12,97 +11,148 @@ public class JobDAO {
 
     static {
         Job j1 = new Job();
-        j1.setId(1);
-        j1.setCompanyId(1);
-        j1.setRecruiterId(1);
-        j1.setCategoryId(1);
+        j1.setId(1); j1.setCompanyId(1); j1.setRecruiterId(1); j1.setCategoryId(1);
         j1.setTitle("Graduate Software Engineer (Java & React)");
         j1.setDescription("We are looking for passionate graduate engineers to join our flagship cloud products team. You will build high performance web applications using Java Servlets/Spring and React.");
-        j1.setRequirements("B.Tech CS/IT graduate. Strong fundamentals in Java, Data Structures, OOPs, SQL, and Web Technologies.");
-        j1.setLocation("Bangalore, India");
-        j1.setJobType("FULL_TIME");
-        j1.setSalaryRange("₹8,00,000 - ₹12,00,000 LPA");
-        j1.setExperienceLevel("Entry Level (Freshers)");
-        j1.setStatus("ACTIVE");
+        j1.setRequirements("B.Tech CS/IT graduate. Strong fundamentals in Java, Data Structures, OOPs, MySQL, REST API, React, and Git.");
+        j1.setLocation("Bangalore, India"); j1.setJobType("FULL_TIME");
+        j1.setSalaryRange("₹8,00,000 - ₹12,00,000 LPA"); j1.setExperienceLevel("Entry Level (Freshers)");
+        j1.setStatus("ACTIVE"); j1.setFeatured(true);
+        j1.setSkillsCsv("Java, Spring Boot, React, MySQL, REST API, Git, Data Structures");
         j1.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        j1.setCompanyName("TechCorp Innovations");
-        j1.setCompanyLogo("techcorp_logo.png");
-        j1.setCategoryName("Software Engineering");
-        j1.setApplicantCount(12);
+        j1.setCompanyName("TechCorp Innovations"); j1.setCompanyLogo("techcorp_logo.png");
+        j1.setCategoryName("Software Engineering"); j1.setApplicantCount(12);
         mockJobs.add(j1);
 
         Job j2 = new Job();
-        j2.setId(2);
-        j2.setCompanyId(1);
-        j2.setRecruiterId(1);
-        j2.setCategoryId(6);
+        j2.setId(2); j2.setCompanyId(1); j2.setRecruiterId(1); j2.setCategoryId(6);
         j2.setTitle("Frontend Web Developer Intern");
         j2.setDescription("Exciting 6-month internship opportunity for students skilled in React, HTML5, CSS3, and JavaScript. High conversion possibility to full-time.");
-        j2.setRequirements("Hands-on experience with modern React, responsive design, REST APIs, and UI animations.");
-        j2.setLocation("Hybrid - Bangalore");
-        j2.setJobType("INTERNSHIP");
-        j2.setSalaryRange("₹25,000 / month Stipend");
-        j2.setExperienceLevel("Internship");
-        j2.setStatus("ACTIVE");
+        j2.setRequirements("Hands-on experience with modern React, HTML/CSS/JS, REST API, responsive design, and Git.");
+        j2.setLocation("Hybrid - Bangalore"); j2.setJobType("INTERNSHIP");
+        j2.setSalaryRange("₹25,000 / month Stipend"); j2.setExperienceLevel("Internship");
+        j2.setStatus("ACTIVE"); j2.setFeatured(true);
+        j2.setSkillsCsv("React, HTML/CSS/JS, REST API, Git");
         j2.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        j2.setCompanyName("TechCorp Innovations");
-        j2.setCompanyLogo("techcorp_logo.png");
-        j2.setCategoryName("Web Development");
-        j2.setApplicantCount(8);
+        j2.setCompanyName("TechCorp Innovations"); j2.setCompanyLogo("techcorp_logo.png");
+        j2.setCategoryName("Web Development"); j2.setApplicantCount(8);
         mockJobs.add(j2);
 
         Job j3 = new Job();
-        j3.setId(3);
-        j3.setCompanyId(2);
-        j3.setRecruiterId(2);
-        j3.setCategoryId(2);
+        j3.setId(3); j3.setCompanyId(2); j3.setRecruiterId(2); j3.setCategoryId(2);
         j3.setTitle("Junior Data Analyst");
         j3.setDescription("Join GlobalSoft AI analytics group to extract business insights from complex big data streams using SQL and Python.");
         j3.setRequirements("Proficiency in MySQL, Python, Pandas, Tableau/PowerBI, and statistical modeling.");
-        j3.setLocation("Hyderabad, India");
-        j3.setJobType("FULL_TIME");
-        j3.setSalaryRange("₹7,50,000 - ₹10,00,000 LPA");
-        j3.setExperienceLevel("Entry Level");
-        j3.setStatus("ACTIVE");
+        j3.setLocation("Hyderabad, India"); j3.setJobType("FULL_TIME");
+        j3.setSalaryRange("₹7,50,000 - ₹10,00,000 LPA"); j3.setExperienceLevel("Entry Level");
+        j3.setStatus("ACTIVE"); j3.setFeatured(true);
+        j3.setSkillsCsv("Python, MySQL, Data Analysis, Tableau");
         j3.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        j3.setCompanyName("GlobalSoft Solutions");
-        j3.setCompanyLogo("globalsoft_logo.png");
-        j3.setCategoryName("Data Science");
-        j3.setApplicantCount(15);
+        j3.setCompanyName("GlobalSoft Solutions"); j3.setCompanyLogo("globalsoft_logo.png");
+        j3.setCategoryName("Data Science"); j3.setApplicantCount(15);
         mockJobs.add(j3);
 
         Job j4 = new Job();
-        j4.setId(4);
-        j4.setCompanyId(3);
-        j4.setRecruiterId(1);
-        j4.setCategoryId(3);
+        j4.setId(4); j4.setCompanyId(3); j4.setRecruiterId(1); j4.setCategoryId(3);
         j4.setTitle("AI Systems Developer Trainee");
         j4.setDescription("Build next-gen Generative AI and NLP workflows. Excellent opportunity for college graduates with strong algorithmic background.");
-        j4.setRequirements("Strong mathematical background, Python, PyTorch/TensorFlow, RESTful services, and Git.");
-        j4.setLocation("Pune, India");
-        j4.setJobType("REMOTE");
-        j4.setSalaryRange("₹10,00,000 - ₹15,00,000 LPA");
-        j4.setExperienceLevel("Entry Level");
-        j4.setStatus("ACTIVE");
+        j4.setRequirements("Strong mathematical background, Python, Machine Learning, REST API, and Git.");
+        j4.setLocation("Pune, India"); j4.setJobType("REMOTE");
+        j4.setSalaryRange("₹10,00,000 - ₹15,00,000 LPA"); j4.setExperienceLevel("Entry Level");
+        j4.setStatus("ACTIVE"); j4.setFeatured(true);
+        j4.setSkillsCsv("Python, Machine Learning, REST API, Git");
         j4.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        j4.setCompanyName("Nexus AI Labs");
-        j4.setCompanyLogo("nexus_logo.png");
-        j4.setCategoryName("AI / Machine Learning");
-        j4.setApplicantCount(24);
+        j4.setCompanyName("Nexus AI Labs"); j4.setCompanyLogo("nexus_logo.png");
+        j4.setCategoryName("AI / Machine Learning"); j4.setApplicantCount(24);
         mockJobs.add(j4);
+
+        Job j5 = new Job();
+        j5.setId(5); j5.setCompanyId(1); j5.setRecruiterId(1); j5.setCategoryId(4);
+        j5.setTitle("Cloud DevOps Associate Engineer");
+        j5.setDescription("Automate cloud deployments, manage Docker containers, and monitor production workloads on AWS.");
+        j5.setRequirements("Knowledge of AWS, Docker, Linux, Git, MySQL, and CI/CD pipelines.");
+        j5.setLocation("Bangalore, India"); j5.setJobType("FULL_TIME");
+        j5.setSalaryRange("₹9,00,000 - ₹13,00,000 LPA"); j5.setExperienceLevel("0-1 Years");
+        j5.setStatus("ACTIVE"); j5.setFeatured(false);
+        j5.setSkillsCsv("AWS, Docker, MySQL, Git");
+        j5.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j5.setCompanyName("TechCorp Innovations"); j5.setCompanyLogo("techcorp_logo.png");
+        j5.setCategoryName("Cloud Computing"); j5.setApplicantCount(6);
+        mockJobs.add(j5);
     }
 
     public List<Job> getAllJobs() {
         return searchJobs(null, 0, null, null);
     }
 
+    public List<Job> getAllJobsAdmin() {
+        List<Job> list = new ArrayList<>();
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "SELECT j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name, " +
+                    "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count, " +
+                    "(SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = j.id) as skills_csv " +
+                    "FROM jobs j " +
+                    "JOIN companies c ON j.company_id = c.id " +
+                    "JOIN job_categories cat ON j.category_id = cat.id " +
+                    "ORDER BY j.created_at DESC";
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                while (rs.next()) list.add(mapJob(rs));
+                return list;
+            } catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        return new ArrayList<>(mockJobs);
+    }
+
+    public List<Job> getFeaturedJobs(int limit) {
+        List<Job> list = new ArrayList<>();
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "SELECT j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name, " +
+                    "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count, " +
+                    "(SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = j.id) as skills_csv " +
+                    "FROM jobs j " +
+                    "JOIN companies c ON j.company_id = c.id " +
+                    "JOIN job_categories cat ON j.category_id = cat.id " +
+                    "WHERE j.status = 'ACTIVE' AND j.is_featured = TRUE " +
+                    "ORDER BY j.created_at DESC LIMIT ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, limit);
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) list.add(mapJob(rs));
+                if (!list.isEmpty()) return list;
+            } catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (Job j : mockJobs) {
+            if ("ACTIVE".equals(j.getStatus()) && j.isFeatured()) {
+                list.add(j);
+                if (list.size() >= limit) break;
+            }
+        }
+        return list.isEmpty() ? getRecentJobs(limit) : list;
+    }
+
     public List<Job> searchJobs(String keyword, int categoryId, String location, String jobType) {
+        return searchJobsAdvanced(keyword, categoryId, location, jobType, false);
+    }
+
+    public List<Job> searchJobsAdvanced(String keyword, int categoryId, String location, String jobType, boolean featuredOnly) {
         List<Job> list = new ArrayList<>();
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             StringBuilder sql = new StringBuilder(
                 "SELECT j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name, " +
-                "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count " +
+                "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count, " +
+                "(SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = j.id) as skills_csv " +
                 "FROM jobs j " +
                 "JOIN companies c ON j.company_id = c.id " +
                 "JOIN job_categories cat ON j.category_id = cat.id " +
@@ -111,9 +161,9 @@ public class JobDAO {
 
             List<Object> params = new ArrayList<>();
             if (keyword != null && !keyword.trim().isEmpty()) {
-                sql.append("AND (LOWER(j.title) LIKE ? OR LOWER(j.description) LIKE ? OR LOWER(c.name) LIKE ?) ");
+                sql.append("AND (LOWER(j.title) LIKE ? OR LOWER(j.description) LIKE ? OR LOWER(j.requirements) LIKE ? OR LOWER(c.name) LIKE ?) ");
                 String kw = "%" + keyword.trim().toLowerCase() + "%";
-                params.add(kw); params.add(kw); params.add(kw);
+                params.add(kw); params.add(kw); params.add(kw); params.add(kw);
             }
             if (categoryId > 0) {
                 sql.append("AND j.category_id = ? ");
@@ -127,8 +177,11 @@ public class JobDAO {
                 sql.append("AND j.job_type = ? ");
                 params.add(jobType.trim().toUpperCase());
             }
+            if (featuredOnly) {
+                sql.append("AND j.is_featured = TRUE ");
+            }
 
-            sql.append("ORDER BY j.created_at DESC");
+            sql.append("ORDER BY j.is_featured DESC, j.created_at DESC");
 
             try (PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
                 for (int i = 0; i < params.size(); i++) {
@@ -149,14 +202,16 @@ public class JobDAO {
         // Mock Search Filtering
         for (Job j : mockJobs) {
             if (!"ACTIVE".equalsIgnoreCase(j.getStatus())) continue;
+            if (featuredOnly && !j.isFeatured()) continue;
             boolean matches = true;
 
             if (keyword != null && !keyword.trim().isEmpty()) {
                 String kw = keyword.toLowerCase();
                 boolean titleMatch = j.getTitle().toLowerCase().contains(kw);
                 boolean descMatch = j.getDescription().toLowerCase().contains(kw);
+                boolean reqMatch = j.getRequirements() != null && j.getRequirements().toLowerCase().contains(kw);
                 boolean compMatch = j.getCompanyName() != null && j.getCompanyName().toLowerCase().contains(kw);
-                if (!titleMatch && !descMatch && !compMatch) matches = false;
+                if (!titleMatch && !descMatch && !reqMatch && !compMatch) matches = false;
             }
 
             if (categoryId > 0 && j.getCategoryId() != categoryId) {
@@ -186,7 +241,8 @@ public class JobDAO {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             String sql = "SELECT j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name, " +
-                         "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count " +
+                         "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count, " +
+                         "(SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = j.id) as skills_csv " +
                          "FROM jobs j " +
                          "JOIN companies c ON j.company_id = c.id " +
                          "JOIN job_categories cat ON j.category_id = cat.id " +
@@ -215,7 +271,8 @@ public class JobDAO {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             String sql = "SELECT j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name, " +
-                         "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count " +
+                         "(SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) as app_count, " +
+                         "(SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = j.id) as skills_csv " +
                          "FROM jobs j " +
                          "JOIN companies c ON j.company_id = c.id " +
                          "JOIN job_categories cat ON j.category_id = cat.id " +
@@ -244,7 +301,7 @@ public class JobDAO {
     public boolean createJob(Job job) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "INSERT INTO jobs (company_id, recruiter_id, category_id, title, description, requirements, location, job_type, salary_range, experience_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO jobs (company_id, recruiter_id, category_id, title, description, requirements, location, job_type, salary_range, experience_level, status, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 pstmt.setInt(1, job.getCompanyId());
                 pstmt.setInt(2, job.getRecruiterId());
@@ -257,10 +314,14 @@ public class JobDAO {
                 pstmt.setString(9, job.getSalaryRange());
                 pstmt.setString(10, job.getExperienceLevel());
                 pstmt.setString(11, job.getStatus() != null ? job.getStatus() : "ACTIVE");
+                pstmt.setBoolean(12, job.isFeatured());
                 int rows = pstmt.executeUpdate();
                 if (rows > 0) {
                     ResultSet rs = pstmt.getGeneratedKeys();
-                    if (rs.next()) job.setId(rs.getInt(1));
+                    if (rs.next()) {
+                        job.setId(rs.getInt(1));
+                        saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+                    }
                     return true;
                 }
             } catch (SQLException e) {
@@ -272,8 +333,8 @@ public class JobDAO {
 
         job.setId(mockJobs.size() + 1);
         job.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        job.setCompanyName("TechCorp Innovations");
-        job.setCategoryName("Software Engineering");
+        if (job.getCompanyName() == null) job.setCompanyName("TechCorp Innovations");
+        if (job.getCategoryName() == null) job.setCategoryName("Software Engineering");
         mockJobs.add(job);
         return true;
     }
@@ -281,7 +342,7 @@ public class JobDAO {
     public boolean updateJob(Job job) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "UPDATE jobs SET title = ?, category_id = ?, description = ?, requirements = ?, location = ?, job_type = ?, salary_range = ?, experience_level = ? WHERE id = ?";
+            String sql = "UPDATE jobs SET title = ?, category_id = ?, description = ?, requirements = ?, location = ?, job_type = ?, salary_range = ?, experience_level = ?, is_featured = ? WHERE id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, job.getTitle());
                 pstmt.setInt(2, job.getCategoryId());
@@ -291,8 +352,13 @@ public class JobDAO {
                 pstmt.setString(6, job.getJobType());
                 pstmt.setString(7, job.getSalaryRange());
                 pstmt.setString(8, job.getExperienceLevel());
-                pstmt.setInt(9, job.getId());
-                return pstmt.executeUpdate() > 0;
+                pstmt.setBoolean(9, job.isFeatured());
+                pstmt.setInt(10, job.getId());
+                boolean updated = pstmt.executeUpdate() > 0;
+                if (updated && job.getSkillsCsv() != null) {
+                    saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+                }
+                return updated;
             } catch (SQLException e) {
                 e.printStackTrace();
             } finally {
@@ -307,6 +373,27 @@ public class JobDAO {
             }
         }
         return false;
+    }
+
+    private void saveJobSkills(Connection conn, int jobId, String skillsCsv) throws SQLException {
+        if (skillsCsv == null || skillsCsv.trim().isEmpty()) return;
+        try (PreparedStatement del = conn.prepareStatement("DELETE FROM job_skills WHERE job_id = ?")) {
+            del.setInt(1, jobId);
+            del.executeUpdate();
+        }
+        for (String raw : skillsCsv.split(",")) {
+            String clean = raw.trim();
+            if (!clean.isEmpty()) {
+                int skillId = UserDAO.findOrCreateSkillId(conn, clean);
+                if (skillId > 0) {
+                    try (PreparedStatement ins = conn.prepareStatement("INSERT IGNORE INTO job_skills (job_id, skill_id, is_required) VALUES (?, ?, TRUE)")) {
+                        ins.setInt(1, jobId);
+                        ins.setInt(2, skillId);
+                        ins.executeUpdate();
+                    }
+                }
+            }
+        }
     }
 
     public boolean deleteJob(int id) {
@@ -370,6 +457,8 @@ public class JobDAO {
         j.setExperienceLevel(rs.getString("experience_level"));
         j.setStatus(rs.getString("status"));
         j.setCreatedAt(rs.getTimestamp("created_at"));
+        try { j.setFeatured(rs.getBoolean("is_featured")); } catch (SQLException ignored) {}
+        try { j.setSkillsCsv(rs.getString("skills_csv")); } catch (SQLException ignored) {}
         try {
             j.setCompanyName(rs.getString("company_name"));
             j.setCompanyLogo(rs.getString("company_logo"));

@@ -5,9 +5,13 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBConnection {
-    private static final String URL = "jdbc:mysql://localhost:3306/careerconnect_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String USER = "root";
-    private static final String PASSWORD = "root"; // Change according to your MySQL password
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/careerconnect_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DEFAULT_USER = "root";
+    private static final String DEFAULT_PASSWORD = "root";
+
+    private static final String URL = resolveEnv("CAREERCONNECT_DB_URL", "DB_URL", DEFAULT_URL);
+    private static final String USER = resolveEnv("CAREERCONNECT_DB_USER", "DB_USER", DEFAULT_USER);
+    private static final String PASSWORD = resolveEnv("CAREERCONNECT_DB_PASSWORD", "DB_PASSWORD", DEFAULT_PASSWORD);
 
     static {
         try {
@@ -15,6 +19,14 @@ public class DBConnection {
         } catch (ClassNotFoundException e) {
             System.err.println("[CareerConnect DBConnection] MySQL JDBC Driver not found in classpath: " + e.getMessage());
         }
+    }
+
+    private static String resolveEnv(String primary, String secondary, String fallback) {
+        String val = System.getenv(primary);
+        if (val != null && !val.trim().isEmpty()) return val.trim();
+        val = System.getenv(secondary);
+        if (val != null && !val.trim().isEmpty()) return val.trim();
+        return fallback;
     }
 
     public static Connection getConnection() {
@@ -26,6 +38,14 @@ public class DBConnection {
             System.err.println("[CareerConnect DBConnection] Returning null (Using Mock Fallback Data if DB unreachable)");
         }
         return conn;
+    }
+
+    public static boolean isDatabaseConnected() {
+        try (Connection conn = getConnection()) {
+            return conn != null && !conn.isClosed();
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     public static void closeConnection(Connection conn) {

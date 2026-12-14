@@ -1,29 +1,32 @@
 package com.careerconnect.filter;
 
 import com.careerconnect.model.User;
-
-import javax.servlet.*;
-import javax.servlet.annotation.WebFilter;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.*;
+import jakarta.servlet.annotation.WebFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
-@WebFilter({"/user-dashboard.jsp", "/recruiter-dashboard.jsp", "/admin-dashboard.jsp", "/profile.jsp"})
+@WebFilter({
+    "/user-dashboard.jsp", "/recruiter-dashboard.jsp", "/admin-dashboard.jsp", "/profile.jsp",
+    "/career-guidance.jsp", "/resume-analyzer.jsp", "/recommendations.jsp",
+    "/skill-gap.jsp", "/interview-prep.jsp", "/saved-jobs.jsp",
+    "/seeker/*", "/recruiter/*", "/admin/*", "/download-resume", "/view-resume"
+})
 public class AuthFilter implements Filter {
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {}
 
     @Override
-    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) 
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest request = (HttpServletRequest) req;
         HttpServletResponse response = (HttpServletResponse) res;
 
         HttpSession session = request.getSession(false);
         User user = (session != null) ? (User) session.getAttribute("user") : null;
-
         String uri = request.getRequestURI();
 
         if (user == null) {
@@ -31,18 +34,29 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        // Role-Based Authorization enforcement
-        if (uri.contains("admin-dashboard.jsp") && !"ADMIN".equals(user.getRole())) {
+        String role = user.getRole();
+
+        // Admin-only routes
+        if ((uri.contains("admin-dashboard.jsp") || uri.contains("/admin/")) && !"ADMIN".equals(role)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
             return;
         }
 
-        if (uri.contains("recruiter-dashboard.jsp") && !"RECRUITER".equals(user.getRole())) {
+        // Recruiter-only routes
+        if ((uri.contains("recruiter-dashboard.jsp") || uri.contains("/recruiter/")) && !"RECRUITER".equals(role)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
             return;
         }
 
-        if (uri.contains("user-dashboard.jsp") && !"JOB_SEEKER".equals(user.getRole())) {
+        // Candidate-only routes
+        boolean isCandidateRoute = uri.contains("user-dashboard.jsp")
+                || uri.contains("career-guidance.jsp")
+                || uri.contains("recommendations.jsp")
+                || uri.contains("skill-gap.jsp")
+                || uri.contains("interview-prep.jsp")
+                || uri.contains("saved-jobs.jsp")
+                || uri.contains("/seeker/");
+        if (isCandidateRoute && !"JOB_SEEKER".equals(role)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
             return;
         }

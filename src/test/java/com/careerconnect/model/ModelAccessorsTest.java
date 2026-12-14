@@ -15,9 +15,12 @@ class ModelAccessorsTest {
     @SuppressWarnings("unused")
     static Stream<Class<?>> modelTypes() {
         return Stream.of(
-                Application.class, Category.class, Company.class, Education.class,
-                Experience.class, Job.class, Notification.class, Recruiter.class,
-                Resume.class, SavedJob.class, Skill.class, User.class);
+                Application.class, AuditLog.class, CareerGuidanceReport.class, Category.class,
+                Certification.class, Company.class, ContactMessage.class, Education.class,
+                Experience.class, Interview.class, InterviewFeedback.class, InterviewQuestion.class,
+                Job.class, JobRecommendation.class, Notification.class, Project.class,
+                Recruiter.class, Resume.class, ResumeAnalysis.class, SavedJob.class,
+                Skill.class, SkillGapReport.class, User.class);
     }
 
     @ParameterizedTest
@@ -75,8 +78,11 @@ class ModelAccessorsTest {
     }
 
     private static Object valueFor(Class<?> type) {
-        if (type == int.class) {
+        if (type == int.class || type == Integer.class) {
             return 42;
+        }
+        if (type == java.util.List.class) {
+            return java.util.Arrays.asList("item-1", "item-2");
         }
         if (type == long.class) {
             return 42L;

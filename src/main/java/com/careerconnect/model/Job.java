@@ -18,6 +18,8 @@ public class Job implements Serializable {
     private String salaryRange;
     private String experienceLevel;
     private String status; // ACTIVE, CLOSED, FLAGGED
+    private boolean featured;
+    private String skillsCsv;
     private Timestamp createdAt;
 
     // Joined helper properties
@@ -63,6 +65,12 @@ public class Job implements Serializable {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public boolean isFeatured() { return featured; }
+    public void setFeatured(boolean featured) { this.featured = featured; }
+
+    public String getSkillsCsv() { return skillsCsv; }
+    public void setSkillsCsv(String skillsCsv) { this.skillsCsv = skillsCsv; }
 
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

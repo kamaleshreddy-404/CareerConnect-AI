@@ -1,146 +1,374 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.model.User, com.careerconnect.model.Education, com.careerconnect.model.Experience, com.careerconnect.dao.UserDAO, java.util.List"%>
+<%@ page import="com.careerconnect.service.CandidateService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
 <%
-    User user = (User) session.getAttribute("user");
-    if (user == null) {
-        response.sendRedirect("login.jsp");
+    String ctx = request.getContextPath();
+    User sessionUser = (User) session.getAttribute("user");
+    if (sessionUser == null) {
+        response.sendRedirect(ctx + "/login.jsp");
         return;
     }
 
-    UserDAO userDAO = new UserDAO();
-    String update = request.getParameter("update");
-    if ("true".equals(update)) {
-        user.setName(request.getParameter("name"));
-        user.setPhone(request.getParameter("phone"));
-        user.setBio(request.getParameter("bio"));
-        userDAO.updateUser(user);
-        session.setAttribute("user", user);
-        session.setAttribute("userName", user.getName());
-        response.sendRedirect("profile.jsp?msg=profile_updated");
-        return;
-    }
+    CandidateService candidateService = new CandidateService();
+    User user = candidateService.getProfile(sessionUser.getId());
+    if (user == null) user = sessionUser;
 
-    List<Education> eduList = userDAO.getUserEducation(user.getId());
-    List<Experience> expList = userDAO.getUserExperience(user.getId());
+    List<Education> eduList = candidateService.getEducation(user.getId());
+    List<Experience> expList = candidateService.getExperience(user.getId());
+    List<String> skills = candidateService.getSkills(user.getId());
+    List<Project> projects = candidateService.getProjects(user.getId());
+    List<Certification> certs = candidateService.getCertifications(user.getId());
+    List<Resume> resumes = candidateService.getResumes(user.getId());
+    int completionPct = candidateService.calculateProfileCompletion(user.getId());
+    String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Candidate Profile - CareerConnect AI</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Candidate Profile &amp; Resume Manager - CareerConnect AI</title>
+  <link rel="stylesheet" href="<%= ctx %>/css/style.css">
+  <script src="<%= ctx %>/js/app.js"></script>
 </head>
 <body>
 
-  <!-- Navbar -->
   <jsp:include page="/includes/navbar.jsp" />
 
-  <div class="container" style="padding: 40px 24px;">
-    
+  <div class="container" style="padding: 36px 24px;">
     <div class="dashboard-layout">
-      <!-- Sidebar -->
       <jsp:include page="/includes/sidebar.jsp" />
 
-      <!-- Main Profile Editor -->
       <main>
-        
-        <div style="margin-bottom: 28px;">
-          <h1 style="font-size: 28px;">Candidate Profile & Resume Management</h1>
-          <p style="color: var(--text-muted);">Keep your contact info, education, and resume up to date for campus recruiters</p>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+          <div>
+            <h1 style="font-size: 28px;">Candidate Profile &amp; Resume Manager</h1>
+            <p style="color: var(--text-muted);">Manage your personal info, skills, projects, certifications, education, experience &amp; PDF resumes</p>
+          </div>
+          <div class="card" style="padding: 14px 20px; min-width: 230px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+              <strong>Profile Completion</strong>
+              <span style="color: var(--primary); font-weight: 800;"><%= completionPct %>%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: <%= completionPct %>%;"></div>
+            </div>
+          </div>
         </div>
 
-        <!-- Personal Info -->
-        <div class="card" style="margin-bottom: 32px;">
-          <h3 style="font-size: 20px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
-            👤 Personal & Contact Information
+        <!-- 1. Personal Info + LinkedIn & GitHub -->
+        <div class="card" style="margin-bottom: 28px;">
+          <h3 style="font-size: 19px; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            👤 Personal Information &amp; Links
           </h3>
 
-          <form action="profile.jsp" method="POST">
-            <input type="hidden" name="update" value="true">
-
+          <form action="<%= ctx %>/seeker/profile/update" method="POST">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
             <div class="grid grid-2">
               <div class="form-group">
                 <label class="form-label">Full Name</label>
-                <input type="text" name="name" value="<%= user.getName() %>" class="form-control" required>
+                <input type="text" name="name" value="<%= SecurityUtil.h(user.getName()) %>" class="form-control" required>
               </div>
               <div class="form-group">
-                <label class="form-label">Email Address (Read-only)</label>
-                <input type="email" value="<%= user.getEmail() %>" class="form-control" readonly>
+                <label class="form-label">Email Address</label>
+                <input type="email" value="<%= SecurityUtil.h(user.getEmail()) %>" class="form-control" readonly>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label">Headline</label>
+                <input type="text" name="headline" value="<%= SecurityUtil.h(user.getHeadline()) %>" class="form-control" placeholder="e.g. Aspiring Java Full-Stack Developer">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Location</label>
+                <input type="text" name="location" value="<%= SecurityUtil.h(user.getLocation()) %>" class="form-control" placeholder="e.g. Bangalore, India">
               </div>
             </div>
 
             <div class="grid grid-2">
               <div class="form-group">
                 <label class="form-label">Phone Number</label>
-                <input type="tel" name="phone" value="<%= user.getPhone() != null ? user.getPhone() : "" %>" class="form-control">
+                <input type="tel" name="phone" value="<%= SecurityUtil.h(user.getPhone()) %>" class="form-control">
               </div>
               <div class="form-group">
                 <label class="form-label">Account Role</label>
-                <input type="text" value="<%= user.getRole() %>" class="form-control" readonly>
+                <input type="text" value="<%= SecurityUtil.h(user.getRole()) %>" class="form-control" readonly>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label">LinkedIn Profile URL</label>
+                <input type="url" name="linkedinUrl" value="<%= SecurityUtil.h(user.getLinkedinUrl()) %>" class="form-control" placeholder="https://linkedin.com/in/yourname">
+              </div>
+              <div class="form-group">
+                <label class="form-label">GitHub Profile URL</label>
+                <input type="url" name="githubUrl" value="<%= SecurityUtil.h(user.getGithubUrl()) %>" class="form-control" placeholder="https://github.com/yourhandle">
               </div>
             </div>
 
             <div class="form-group">
               <label class="form-label">Professional Summary / Bio</label>
-              <textarea name="bio" class="form-control" rows="3"><%= user.getBio() != null ? user.getBio() : "" %></textarea>
+              <textarea name="bio" class="form-control" rows="3"><%= SecurityUtil.h(user.getBio()) %></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+            <button type="submit" class="btn btn-primary">Save Personal Details</button>
           </form>
         </div>
 
-        <!-- Resume PDF Manager -->
-        <div class="card" style="margin-bottom: 32px;">
-          <h3 style="font-size: 20px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
-            📄 Resume PDF Manager
+        <!-- 2. Resume Upload & Management -->
+        <div id="resume" class="card" style="margin-bottom: 28px;">
+          <h3 style="font-size: 19px; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            📄 Resume PDF Upload &amp; Management
           </h3>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-subtle); padding: 20px; border-radius: var(--radius-md);">
-            <div>
-              <h4 style="font-size: 16px;"><%= user.getName().toLowerCase().replace(" ", "_") %>_resume.pdf</h4>
-              <p style="font-size: 13px; color: var(--text-muted);">PDF Document • ATS Score 88%</p>
+          <form action="<%= ctx %>/seeker/resume/upload" method="POST" enctype="multipart/form-data" style="margin-bottom: 20px; padding: 16px; background: var(--bg-subtle); border-radius: var(--radius-md);">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 240px;">
+                <label class="form-label">Upload New PDF Resume (Max 5 MB, PDF magic-header validated)</label>
+                <input type="file" name="resumeFile" accept="application/pdf,.pdf" class="form-control" required>
+              </div>
+              <button type="submit" class="btn btn-primary">Upload &amp; Analyze PDF</button>
             </div>
-            <a href="uploads/resumes/<%= user.getName().toLowerCase().replace(" ", "_") %>_resume.pdf" target="_blank" class="btn btn-outline">
-              Preview Resume PDF
-            </a>
+          </form>
+
+          <% if (!resumes.isEmpty()) { %>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <% for (Resume r : resumes) { %>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--bg-subtle); padding: 14px 18px; border-radius: var(--radius-md);">
+                  <div>
+                    <h4 style="font-size: 15px;"><%= SecurityUtil.h(r.getFileName()) %> <% if (r.isPrimary()) { %><span class="badge badge-accepted">Primary</span><% } %></h4>
+                    <p style="font-size: 12.5px; color: var(--text-muted);">ATS Score: <strong><%= r.getAiScore() %>/100</strong> &bull; Uploaded: <%= r.getUploadedAt() != null ? r.getUploadedAt().toString().substring(0, 10) : "" %></p>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <a href="<%= ctx %>/download-resume?file=<%= java.net.URLEncoder.encode(r.getFileName(), "UTF-8") %>" target="_blank" class="btn btn-outline btn-sm">📥 View PDF</a>
+                    <form action="<%= ctx %>/seeker/resume/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this resume?');">
+                      <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                      <input type="hidden" name="id" value="<%= r.getId() %>">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">No resumes uploaded yet. Upload your PDF resume above.</div>
+          <% } %>
+        </div>
+
+        <!-- 3. Technical Skills -->
+        <div id="skills" class="card" style="margin-bottom: 28px;">
+          <h3 style="font-size: 19px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            ⚡ Technical Skills
+          </h3>
+          <form action="<%= ctx %>/seeker/skill/add" method="POST" style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <input type="text" name="skillName" class="form-control" style="flex: 1; min-width: 220px;" placeholder="Add skill(s), comma-separated (e.g. Spring Boot, Docker, AWS)" required>
+            <button type="submit" class="btn btn-primary">Add Skills</button>
+          </form>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <% for (String sk : skills) { %>
+              <form action="<%= ctx %>/seeker/skill/delete" method="POST" style="display: inline;">
+                <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                <input type="hidden" name="skillName" value="<%= SecurityUtil.h(sk) %>">
+                <span class="tag tag-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;">
+                  <%= SecurityUtil.h(sk) %>
+                  <button type="submit" style="background: none; border: none; color: inherit; cursor: pointer; font-weight: 700;" title="Remove">&times;</button>
+                </span>
+              </form>
+            <% } %>
           </div>
         </div>
 
-        <!-- Education & Experience -->
-        <div class="card">
-          <h3 style="font-size: 20px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
-            🎓 Education & Internships
-          </h3>
-
-          <div style="margin-bottom: 24px;">
-            <h4 style="font-size: 16px; margin-bottom: 12px; color: var(--primary);">Academic Degree</h4>
-            <% for(Education ed : eduList) { %>
-              <div style="padding: 12px; border-left: 3px solid var(--primary); background: var(--bg-subtle); margin-bottom: 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;">
-                <div style="font-weight: 600;"><%= ed.getDegree() %> — <%= ed.getGrade() %></div>
-                <div style="font-size: 13px; color: var(--text-muted);"><%= ed.getInstitution() %> (<%= ed.getStartYear() %> - <%= ed.getEndYear() %>)</div>
-              </div>
-            <% } %>
+        <!-- 4. Projects -->
+        <div id="projects" class="card" style="margin-bottom: 28px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 19px;">💻 Projects</h3>
+            <button type="button" onclick="openModal('addProjectModal')" class="btn btn-primary btn-sm">➕ Add Project</button>
           </div>
+          <% if (!projects.isEmpty()) { %>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <% for (Project p : projects) { %>
+                <div style="padding: 14px; border-left: 3px solid var(--primary); background: var(--bg-subtle); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; display: flex; justify-content: space-between; gap: 12px;">
+                  <div>
+                    <div style="font-weight: 700;"><%= SecurityUtil.h(p.getTitle()) %></div>
+                    <div style="font-size: 12.5px; color: var(--primary); margin: 2px 0;"><%= SecurityUtil.h(p.getTechStack()) %></div>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;"><%= SecurityUtil.h(p.getDescription()) %></p>
+                    <div style="display: flex; gap: 12px; margin-top: 6px; font-size: 12.5px;">
+                      <% if (p.getGithubUrl() != null && !p.getGithubUrl().isEmpty()) { %><a href="<%= SecurityUtil.h(p.getGithubUrl()) %>" target="_blank" rel="noopener">GitHub Repo &rarr;</a><% } %>
+                      <% if (p.getProjectUrl() != null && !p.getProjectUrl().isEmpty()) { %><a href="<%= SecurityUtil.h(p.getProjectUrl()) %>" target="_blank" rel="noopener">Live Demo &rarr;</a><% } %>
+                    </div>
+                  </div>
+                  <form action="<%= ctx %>/seeker/project/delete" method="POST">
+                    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                    <input type="hidden" name="id" value="<%= p.getId() %>">
+                    <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">No projects added yet. Showcase your Java/Web/AI projects!</div>
+          <% } %>
+        </div>
 
-          <div>
-            <h4 style="font-size: 16px; margin-bottom: 12px; color: var(--primary);">Internship & Work Experience</h4>
-            <% for(Experience ex : expList) { %>
-              <div style="padding: 12px; border-left: 3px solid var(--success); background: var(--bg-subtle); margin-bottom: 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;">
-                <div style="font-weight: 600;"><%= ex.getTitle() %> at <%= ex.getCompanyName() %></div>
-                <div style="font-size: 13px; color: var(--text-muted);"><%= ex.getLocation() %> (<%= ex.getStartDate() %> to <%= ex.getEndDate() %>)</div>
-                <p style="font-size: 13px; margin-top: 4px;"><%= ex.getDescription() %></p>
-              </div>
-            <% } %>
+        <!-- 5. Certifications -->
+        <div id="certifications" class="card" style="margin-bottom: 28px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 19px;">🏅 Certifications</h3>
+            <button type="button" onclick="openModal('addCertModal')" class="btn btn-primary btn-sm">➕ Add Certification</button>
           </div>
+          <% if (!certs.isEmpty()) { %>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <% for (Certification c : certs) { %>
+                <div style="padding: 12px 14px; border-left: 3px solid var(--warning); background: var(--bg-subtle); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div style="font-weight: 600;"><%= SecurityUtil.h(c.getName()) %></div>
+                    <div style="font-size: 12.5px; color: var(--text-muted);"><%= SecurityUtil.h(c.getIssuingOrg()) %> &bull; Issued <%= SecurityUtil.h(c.getIssueDate()) %> <% if (c.getCredentialId() != null && !c.getCredentialId().isEmpty()) { %>&bull; ID: <%= SecurityUtil.h(c.getCredentialId()) %><% } %></div>
+                  </div>
+                  <form action="<%= ctx %>/seeker/certification/delete" method="POST">
+                    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                    <input type="hidden" name="id" value="<%= c.getId() %>">
+                    <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">No certifications added yet.</div>
+          <% } %>
+        </div>
+
+        <!-- 6. Education & Work Experience -->
+        <div id="education" class="card" style="margin-bottom: 28px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 19px;">🎓 Education</h3>
+            <button type="button" onclick="openModal('addEduModal')" class="btn btn-primary btn-sm">➕ Add Education</button>
+          </div>
+          <% for(Education ed : eduList) { %>
+            <div style="padding: 12px 14px; border-left: 3px solid var(--primary); background: var(--bg-subtle); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 600;"><%= SecurityUtil.h(ed.getDegree()) %> &mdash; <%= SecurityUtil.h(ed.getGrade()) %></div>
+                <div style="font-size: 13px; color: var(--text-muted);"><%= SecurityUtil.h(ed.getInstitution()) %> (<%= ed.getStartYear() %> - <%= ed.getEndYear() %>)</div>
+              </div>
+              <form action="<%= ctx %>/seeker/education/delete" method="POST">
+                <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                <input type="hidden" name="id" value="<%= ed.getId() %>">
+                <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
+              </form>
+            </div>
+          <% } %>
+        </div>
+
+        <div id="experience" class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 19px;">💼 Work Experience &amp; Internships</h3>
+            <button type="button" onclick="openModal('addExpModal')" class="btn btn-primary btn-sm">➕ Add Experience</button>
+          </div>
+          <% for(Experience ex : expList) { %>
+            <div style="padding: 12px 14px; border-left: 3px solid var(--success); background: var(--bg-subtle); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start;">
+              <div>
+                <div style="font-weight: 600;"><%= SecurityUtil.h(ex.getTitle()) %> at <%= SecurityUtil.h(ex.getCompanyName()) %></div>
+                <div style="font-size: 13px; color: var(--text-muted);"><%= SecurityUtil.h(ex.getLocation()) %> (<%= SecurityUtil.h(ex.getStartDate()) %> to <%= SecurityUtil.h(ex.getEndDate()) %>)</div>
+                <p style="font-size: 13px; margin-top: 4px;"><%= SecurityUtil.h(ex.getDescription()) %></p>
+              </div>
+              <form action="<%= ctx %>/seeker/experience/delete" method="POST">
+                <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                <input type="hidden" name="id" value="<%= ex.getId() %>">
+                <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
+              </form>
+            </div>
+          <% } %>
         </div>
 
       </main>
     </div>
+  </div>
 
+  <!-- Modals: Project, Certification, Education, Experience -->
+  <div id="addProjectModal" class="modal-overlay">
+    <div class="modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3>Add Project</h3>
+        <button onclick="closeModal('addProjectModal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">&times;</button>
+      </div>
+      <form action="<%= ctx %>/seeker/project/add" method="POST">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="form-group"><label class="form-label">Project Title</label><input type="text" name="title" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Tech Stack</label><input type="text" name="techStack" class="form-control" placeholder="Java, Servlets, MySQL, React" required></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" required></textarea></div>
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">GitHub URL</label><input type="url" name="githubUrl" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Live URL</label><input type="url" name="projectUrl" class="form-control"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" onclick="closeModal('addProjectModal')" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Save Project</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addCertModal" class="modal-overlay">
+    <div class="modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3>Add Certification</h3>
+        <button onclick="closeModal('addCertModal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">&times;</button>
+      </div>
+      <form action="<%= ctx %>/seeker/certification/add" method="POST">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="form-group"><label class="form-label">Certification Name</label><input type="text" name="name" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Issuing Organization</label><input type="text" name="issuingOrg" class="form-control" required></div>
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">Issue Date</label><input type="text" name="issueDate" class="form-control" placeholder="2026-01"></div>
+          <div class="form-group"><label class="form-label">Credential ID</label><input type="text" name="credentialId" class="form-control"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" onclick="closeModal('addCertModal')" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Save Certification</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addEduModal" class="modal-overlay">
+    <div class="modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3>Add Education</h3>
+        <button onclick="closeModal('addEduModal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">&times;</button>
+      </div>
+      <form action="<%= ctx %>/seeker/education/add" method="POST">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="form-group"><label class="form-label">Degree</label><input type="text" name="degree" class="form-control" placeholder="B.Tech in Computer Science" required></div>
+        <div class="form-group"><label class="form-label">Institution</label><input type="text" name="institution" class="form-control" required></div>
+        <div class="grid grid-3">
+          <div class="form-group"><label class="form-label">Start Year</label><input type="number" name="startYear" class="form-control" value="2022"></div>
+          <div class="form-group"><label class="form-label">End Year</label><input type="number" name="endYear" class="form-control" value="2026"></div>
+          <div class="form-group"><label class="form-label">Grade / CGPA</label><input type="text" name="grade" class="form-control" placeholder="8.9 CGPA"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" onclick="closeModal('addEduModal')" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Save Education</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addExpModal" class="modal-overlay">
+    <div class="modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3>Add Work Experience</h3>
+        <button onclick="closeModal('addExpModal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">&times;</button>
+      </div>
+      <form action="<%= ctx %>/seeker/experience/add" method="POST">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">Role Title</label><input type="text" name="title" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Company</label><input type="text" name="companyName" class="form-control" required></div>
+        </div>
+        <div class="grid grid-3">
+          <div class="form-group"><label class="form-label">Location</label><input type="text" name="location" class="form-control" placeholder="Remote"></div>
+          <div class="form-group"><label class="form-label">Start Date</label><input type="text" name="startDate" class="form-control" placeholder="2025-05"></div>
+          <div class="form-group"><label class="form-label">End Date</label><input type="text" name="endDate" class="form-control" placeholder="2025-08"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" required></textarea></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" onclick="closeModal('addExpModal')" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Save Experience</button></div>
+      </form>
+    </div>
   </div>
 
   <jsp:include page="/includes/footer.jsp" />
-  <script src="js/app.js"></script>
 </body>
 </html>

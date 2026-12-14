@@ -1,21 +1,30 @@
 package com.careerconnect.controller;
 
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import com.careerconnect.dao.ApplicationDAO;
+import com.careerconnect.dao.ResumeDAO;
+import com.careerconnect.model.User;
+import com.careerconnect.util.SecurityUtil;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 @WebServlet({"/download-resume", "/view-resume"})
 public class FileServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
+    private final ApplicationDAO applicationDAO = new ApplicationDAO();
+    private final ResumeDAO resumeDAO = new ResumeDAO();
+
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String fileName = request.getParameter("file");
         if (fileName == null || fileName.trim().isEmpty()) {
@@ -23,9 +32,34 @@ public class FileServlet extends HttpServlet {
         }
 
         // Prevent Directory Traversal
-        fileName = new File(fileName).getName();
+        fileName = SecurityUtil.sanitizeFilename(new File(fileName).getName());
 
-        // Search locations
+        // Authorized download enforcement when HTTP session exists
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            User user = (User) session.getAttribute("user");
+            if (user == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Login required to access resumes.");
+                return;
+            }
+            if ("JOB_SEEKER".equals(user.getRole())) {
+                String expectedOwn = SecurityUtil.sanitizeFilename(user.getName().toLowerCase().replace(" ", "_") + "_resume.pdf");
+                boolean owns = expectedOwn.equalsIgnoreCase(fileName) || resumeDAO.userOwnsResumeFile(user.getId(), fileName);
+                if (!owns) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Unauthorized resume access.");
+                    return;
+                }
+            } else if ("RECRUITER".equals(user.getRole())) {
+                Integer recruiterIdObj = (Integer) session.getAttribute("recruiterId");
+                int recruiterId = recruiterIdObj != null ? recruiterIdObj : 1;
+                if (!applicationDAO.isRecruiterAuthorizedForResume(recruiterId, fileName)) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Recruiter is not authorized for this candidate resume.");
+                    return;
+                }
+            }
+        }
+
+        // Search locations safely
         String[] searchPaths = {
             getServletContext().getRealPath("/uploads/resumes"),
             getServletContext().getRealPath("/uploads"),
@@ -35,15 +69,15 @@ public class FileServlet extends HttpServlet {
         File file = null;
         for (String path : searchPaths) {
             if (path != null) {
-                File candidate = new File(path, fileName);
-                if (candidate.exists() && candidate.isFile()) {
+                File baseDir = new File(path).getCanonicalFile();
+                File candidate = new File(baseDir, fileName).getCanonicalFile();
+                if (candidate.getPath().startsWith(baseDir.getPath()) && candidate.exists() && candidate.isFile()) {
                     file = candidate;
                     break;
                 }
             }
         }
 
-        // Fallback to sample_resume.pdf if requested file isn't found
         if (file == null || !file.exists()) {
             for (String path : searchPaths) {
                 if (path != null) {
@@ -71,7 +105,6 @@ public class FileServlet extends HttpServlet {
                 out.flush();
             }
         } else {
-            // Generates a lightweight, valid fallback PDF in-memory if no PDF exists on server
             String pdfContent = "%PDF-1.4\n" +
                 "1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n" +
                 "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n" +
@@ -100,7 +133,7 @@ public class FileServlet extends HttpServlet {
                 "450\n" +
                 "%%EOF";
 
-            byte[] pdfBytes = pdfContent.getBytes("UTF-8");
+            byte[] pdfBytes = pdfContent.getBytes(StandardCharsets.UTF_8);
             response.setContentLength(pdfBytes.length);
             try (OutputStream out = response.getOutputStream()) {
                 out.write(pdfBytes);
@@ -109,4 +142,3 @@ public class FileServlet extends HttpServlet {
         }
     }
 }
-
