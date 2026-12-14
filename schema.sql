@@ -502,7 +502,32 @@ INSERT INTO jobs (id, company_id, recruiter_id, category_id, title, description,
 (5, 1, 1, 4, 'Cloud DevOps Associate Engineer',
  'Automate cloud deployments, manage Docker containers, and monitor production workloads on AWS.',
  'Knowledge of AWS, Docker, Linux, Git, MySQL, and CI/CD pipelines.',
- 'Bangalore, India', 'FULL_TIME', '₹9,00,000 - ₹13,00,000 LPA', '0-1 Years', 'ACTIVE', FALSE)
+ 'Bangalore, India', 'FULL_TIME', '₹9,00,000 - ₹13,00,000 LPA', '0-1 Years', 'ACTIVE', FALSE),
+
+(6, 2, 2, 5, 'Cyber Security Analyst Intern',
+ 'Perform OWASP security audits, vulnerability scanning, and SOC monitoring with enterprise security leads.',
+ 'Understanding of OWASP Top 10, network security, Linux, Python, and security auditing.',
+ 'Chennai, India', 'INTERNSHIP', '₹30,000 / month Stipend', 'Internship', 'ACTIVE', FALSE),
+
+(7, 3, 1, 7, 'Flutter & Android Mobile Developer',
+ 'Design and ship cross-platform Flutter and native Android mobile apps integrated with AI REST APIs.',
+ 'Experience in Flutter/Dart or Java/Kotlin Android SDK, REST APIs, and Firebase.',
+ 'Pune, India', 'FULL_TIME', '₹7,00,000 - ₹11,00,000 LPA', 'Entry Level', 'ACTIVE', FALSE),
+
+(8, 1, 1, 8, 'UI / UX Product Designer',
+ 'Craft intuitive SaaS user journeys, interactive Figma prototypes, and responsive dark/light design systems.',
+ 'Proficiency in Figma, wireframing, prototyping, user research, and HTML/CSS/JS fundamentals.',
+ 'Bangalore, India', 'CONTRACT', '₹55,000 / month Contract', '0-2 Years', 'ACTIVE', FALSE),
+
+(9, 2, 2, 1, 'Java Backend Developer (Servlets & Spring)',
+ 'Architect scalable REST APIs, JDBC database services, and secure BCrypt authentication backends.',
+ 'Core Java, Servlets & JSP, Spring Boot, MySQL, JDBC, and JUnit testing.',
+ 'Hyderabad, India', 'CONTRACT', '₹60,000 / month Contract', 'Entry Level', 'ACTIVE', FALSE),
+
+(10, 3, 1, 6, 'Campus Technical Support & Web Associate',
+ 'Flexible part-time role supporting web portal deployments, SQL reporting, and campus student onboarding.',
+ 'HTML/CSS/JS, MySQL basics, and clear communication skills.',
+ 'Pune, India', 'PART_TIME', '₹20,000 / month Part-Time', 'Student / Part-Time', 'ACTIVE', FALSE)
 ON DUPLICATE KEY UPDATE title=VALUES(title);
 
 INSERT INTO job_skills (job_id, skill_id, is_required) VALUES

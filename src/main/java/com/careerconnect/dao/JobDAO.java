@@ -79,6 +79,76 @@ public class JobDAO {
         j5.setCompanyName("TechCorp Innovations"); j5.setCompanyLogo("techcorp_logo.png");
         j5.setCategoryName("Cloud Computing"); j5.setApplicantCount(6);
         mockJobs.add(j5);
+
+        Job j6 = new Job();
+        j6.setId(6); j6.setCompanyId(2); j6.setRecruiterId(2); j6.setCategoryId(5);
+        j6.setTitle("Cyber Security Analyst Intern");
+        j6.setDescription("Perform OWASP security audits, vulnerability scanning, and SOC monitoring with enterprise security leads.");
+        j6.setRequirements("Understanding of OWASP Top 10, network security, Linux, Python, and security auditing.");
+        j6.setLocation("Chennai, India"); j6.setJobType("INTERNSHIP");
+        j6.setSalaryRange("₹30,000 / month Stipend"); j6.setExperienceLevel("Internship");
+        j6.setStatus("ACTIVE"); j6.setFeatured(false);
+        j6.setSkillsCsv("Cyber Security, Python, Linux, REST API");
+        j6.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j6.setCompanyName("GlobalSoft Solutions"); j6.setCompanyLogo("globalsoft_logo.png");
+        j6.setCategoryName("Cyber Security"); j6.setApplicantCount(9);
+        mockJobs.add(j6);
+
+        Job j7 = new Job();
+        j7.setId(7); j7.setCompanyId(3); j7.setRecruiterId(1); j7.setCategoryId(7);
+        j7.setTitle("Flutter & Android Mobile Developer");
+        j7.setDescription("Design and ship cross-platform Flutter and native Android mobile apps integrated with AI REST APIs.");
+        j7.setRequirements("Experience in Flutter/Dart or Kotlin Android SDK, REST APIs, and Firebase.");
+        j7.setLocation("Pune, India"); j7.setJobType("FULL_TIME");
+        j7.setSalaryRange("₹7,00,000 - ₹11,00,000 LPA"); j7.setExperienceLevel("Entry Level");
+        j7.setStatus("ACTIVE"); j7.setFeatured(false);
+        j7.setSkillsCsv("Flutter, Kotlin, REST API, Git");
+        j7.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j7.setCompanyName("Nexus AI Labs"); j7.setCompanyLogo("nexus_logo.png");
+        j7.setCategoryName("Mobile Development"); j7.setApplicantCount(11);
+        mockJobs.add(j7);
+
+        Job j8 = new Job();
+        j8.setId(8); j8.setCompanyId(1); j8.setRecruiterId(1); j8.setCategoryId(8);
+        j8.setTitle("UI / UX Product Designer");
+        j8.setDescription("Craft intuitive SaaS user journeys, interactive Figma prototypes, and responsive dark/light design systems.");
+        j8.setRequirements("Proficiency in Figma, wireframing, prototyping, user research, and HTML/CSS/JS fundamentals.");
+        j8.setLocation("Bangalore, India"); j8.setJobType("CONTRACT");
+        j8.setSalaryRange("₹55,000 / month Contract"); j8.setExperienceLevel("0-2 Years");
+        j8.setStatus("ACTIVE"); j8.setFeatured(false);
+        j8.setSkillsCsv("HTML/CSS/JS, React");
+        j8.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j8.setCompanyName("TechCorp Innovations"); j8.setCompanyLogo("techcorp_logo.png");
+        j8.setCategoryName("UI UX Design"); j8.setApplicantCount(5);
+        mockJobs.add(j8);
+
+        Job j9 = new Job();
+        j9.setId(9); j9.setCompanyId(2); j9.setRecruiterId(2); j9.setCategoryId(1);
+        j9.setTitle("Java Backend Developer (Servlets & Spring)");
+        j9.setDescription("Architect scalable REST APIs, JDBC database services, and secure BCrypt authentication backends.");
+        j9.setRequirements("Core Java, Servlets & JSP, Spring Boot, MySQL, JDBC, and JUnit testing.");
+        j9.setLocation("Hyderabad, India"); j9.setJobType("CONTRACT");
+        j9.setSalaryRange("₹60,000 / month Contract"); j9.setExperienceLevel("Entry Level");
+        j9.setStatus("ACTIVE"); j9.setFeatured(false);
+        j9.setSkillsCsv("Java, Servlets & JSP, Spring Boot, MySQL, REST API");
+        j9.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j9.setCompanyName("GlobalSoft Solutions"); j9.setCompanyLogo("globalsoft_logo.png");
+        j9.setCategoryName("Software Engineering"); j9.setApplicantCount(14);
+        mockJobs.add(j9);
+
+        Job j10 = new Job();
+        j10.setId(10); j10.setCompanyId(3); j10.setRecruiterId(1); j10.setCategoryId(6);
+        j10.setTitle("Campus Technical Support & Web Associate");
+        j10.setDescription("Flexible part-time role supporting web portal deployments, SQL reporting, and campus student onboarding.");
+        j10.setRequirements("HTML/CSS/JS, MySQL basics, and clear communication skills.");
+        j10.setLocation("Pune, India"); j10.setJobType("PART_TIME");
+        j10.setSalaryRange("₹20,000 / month Part-Time"); j10.setExperienceLevel("Student / Part-Time");
+        j10.setStatus("ACTIVE"); j10.setFeatured(false);
+        j10.setSkillsCsv("HTML/CSS/JS, MySQL");
+        j10.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        j10.setCompanyName("Nexus AI Labs"); j10.setCompanyLogo("nexus_logo.png");
+        j10.setCategoryName("Web Development"); j10.setApplicantCount(4);
+        mockJobs.add(j10);
     }
 
     public List<Job> getAllJobs() {

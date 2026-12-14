@@ -20,7 +20,7 @@
         CareerConnect <span class="logo-badge">AI</span>
       </a>
 
-      <ul class="nav-links">
+      <ul id="primaryNavLinks" class="nav-links">
         <li><a href="index.html" class="nav-link">Home</a></li>
         <li><a href="jobs.html" class="nav-link active">Browse Jobs</a></li>
         <li><a href="user-dashboard.html" class="nav-link">Candidate Portal</a></li>
@@ -33,21 +33,22 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
 
-        <a href="login.html" class="btn btn-outline">Log In</a>
-        <a href="register.html" class="btn btn-primary">Register</a>
+        <a href="login.html" class="btn btn-outline btn-sm">Log In</a>
+        <a href="register.html" class="btn btn-primary btn-sm">Register</a>
+        <button type="button" class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Toggle Menu">☰</button>
       </div>
     </div>
   </nav>
 
   <div class="container" style="padding: 40px 24px;">
-    
+
     <div style="margin-bottom: 32px;">
       <h1 style="font-size: 32px;">Explore Placement Opportunities</h1>
-      <p style="color: var(--text-muted);">Find entry-level roles, internships, and campus drives matching your skill set</p>
+      <p style="color: var(--text-muted);">Find entry-level roles, internships, remote positions, and campus drives matching your skill set</p>
     </div>
 
     <div class="dashboard-layout" style="padding: 0;">
-      
+
       <!-- Filter Sidebar -->
       <aside class="sidebar">
         <h3 style="font-size: 18px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
@@ -56,8 +57,8 @@
 
         <form id="filterForm" onsubmit="event.preventDefault(); applyJobFilters();">
           <div class="form-group">
-            <label class="form-label">Keyword Search</label>
-            <input type="text" id="filterKeyword" class="form-control" placeholder="Job title or skill (e.g. Java, React)..." oninput="applyJobFilters()">
+            <label class="form-label">Keyword / Skill Search</label>
+            <input type="text" id="filterKeyword" class="form-control" placeholder="e.g. Java, React, Python, AWS..." oninput="applyJobFilters()">
           </div>
 
           <div class="form-group">
@@ -77,7 +78,7 @@
 
           <div class="form-group">
             <label class="form-label">Location</label>
-            <input type="text" id="filterLocation" class="form-control" placeholder="City or Remote..." oninput="applyJobFilters()">
+            <input type="text" id="filterLocation" class="form-control" placeholder="Bangalore, Hyderabad, Pune, Remote..." oninput="applyJobFilters()">
           </div>
 
           <div class="form-group">
@@ -88,6 +89,7 @@
               <option value="INTERNSHIP">Internship</option>
               <option value="REMOTE">Remote</option>
               <option value="CONTRACT">Contract</option>
+              <option value="PART_TIME">Part Time</option>
             </select>
           </div>
 
@@ -98,13 +100,13 @@
 
       <!-- Jobs Grid -->
       <main>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h3 id="jobCountText" style="font-size: 18px;">4 Jobs Available</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+          <h3 id="jobCountText" style="font-size: 18px;">10 Jobs Available</h3>
         </div>
 
         <div id="jobsGrid" class="grid grid-2">
           <!-- Job Card 1 -->
-          <div class="card job-card" data-title="Graduate Software Engineer (Java & React)" data-company="TechCorp Innovations" data-category="Software Engineering" data-location="Bangalore, India" data-type="FULL_TIME">
+          <div class="card job-card" data-title="Graduate Software Engineer (Java & React)" data-company="TechCorp Innovations" data-category="Software Engineering" data-location="Bangalore, India" data-type="FULL_TIME" data-skills="Java Spring Boot React MySQL REST API Git Data Structures">
             <div>
               <div class="job-card-header">
                 <div class="company-logo">T</div>
@@ -114,7 +116,7 @@
                 </div>
               </div>
               <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
-                We are looking for passionate graduate engineers to join our flagship cloud products team using Java Servlets, Spring, and React.
+                Build flagship cloud web applications using Java Servlets, Spring Boot, MySQL, and React components.
               </p>
               <div class="job-tags">
                 <span class="tag tag-primary">Software Engineering</span>
@@ -129,7 +131,7 @@
           </div>
 
           <!-- Job Card 2 -->
-          <div class="card job-card" data-title="Frontend Web Developer Intern" data-company="TechCorp Innovations" data-category="Web Development" data-location="Hybrid - Bangalore" data-type="INTERNSHIP">
+          <div class="card job-card" data-title="Frontend Web Developer Intern" data-company="TechCorp Innovations" data-category="Web Development" data-location="Hybrid - Bangalore" data-type="INTERNSHIP" data-skills="React HTML5 CSS3 JavaScript REST API Git">
             <div>
               <div class="job-card-header">
                 <div class="company-logo">T</div>
@@ -139,7 +141,7 @@
                 </div>
               </div>
               <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
-                Exciting 6-month internship opportunity for students skilled in React, HTML5, CSS3, and JavaScript. High conversion possibility.
+                6-month internship for students skilled in React, HTML5, CSS3, and JavaScript with high conversion rate.
               </p>
               <div class="job-tags">
                 <span class="tag tag-primary">Web Development</span>
@@ -154,7 +156,7 @@
           </div>
 
           <!-- Job Card 3 -->
-          <div class="card job-card" data-title="Junior Data Analyst" data-company="GlobalSoft Solutions" data-category="Data Science" data-location="Hyderabad, India" data-type="FULL_TIME">
+          <div class="card job-card" data-title="Junior Data Analyst" data-company="GlobalSoft Solutions" data-category="Data Science" data-location="Hyderabad, India" data-type="FULL_TIME" data-skills="Python MySQL SQL Pandas Tableau PowerBI Data Analysis">
             <div>
               <div class="job-card-header">
                 <div class="company-logo">G</div>
@@ -164,7 +166,7 @@
                 </div>
               </div>
               <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
-                Join GlobalSoft AI analytics group to extract business insights from complex big data streams using SQL and Python.
+                Join GlobalSoft analytics group to extract insights from enterprise datasets using SQL, Python, and Tableau.
               </p>
               <div class="job-tags">
                 <span class="tag tag-primary">Data Science</span>
@@ -179,7 +181,7 @@
           </div>
 
           <!-- Job Card 4 -->
-          <div class="card job-card" data-title="AI Systems Developer Trainee" data-company="Nexus AI Labs" data-category="AI / Machine Learning" data-location="Pune, India" data-type="REMOTE">
+          <div class="card job-card" data-title="AI Systems Developer Trainee" data-company="Nexus AI Labs" data-category="AI / Machine Learning" data-location="Pune, India (Remote)" data-type="REMOTE" data-skills="Python Machine Learning PyTorch TensorFlow NLP Generative AI Git">
             <div>
               <div class="job-card-header">
                 <div class="company-logo">N</div>
@@ -189,7 +191,7 @@
                 </div>
               </div>
               <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
-                Build next-gen Generative AI and NLP workflows. Excellent opportunity for college graduates with strong algorithmic background.
+                Build Generative AI and NLP workflows using Python, PyTorch, and REST microservices.
               </p>
               <div class="job-tags">
                 <span class="tag tag-primary">AI / Machine Learning</span>
@@ -200,6 +202,156 @@
             <div class="job-card-footer">
               <div class="salary">₹10,00,000 - ₹15,00,000 LPA</div>
               <a href="job-detail.html?id=4" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 5 -->
+          <div class="card job-card" data-title="Cloud DevOps Associate Engineer" data-company="TechCorp Innovations" data-category="Cloud Computing" data-location="Bangalore, India" data-type="FULL_TIME" data-skills="AWS Docker Kubernetes Linux CI/CD MySQL Git">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">T</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=5">Cloud DevOps Associate Engineer</a></h3>
+                  <div class="company-name">TechCorp Innovations • Bangalore, India</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Automate cloud deployments, manage Docker containers, and monitor workloads on AWS & Linux.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">Cloud Computing</span>
+                <span class="tag">FULL_TIME</span>
+                <span class="tag tag-success">6 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹9,00,000 - ₹13,00,000 LPA</div>
+              <a href="job-detail.html?id=5" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 6 -->
+          <div class="card job-card" data-title="Cyber Security Analyst Intern" data-company="GlobalSoft Solutions" data-category="Cyber Security" data-location="Chennai, India" data-type="INTERNSHIP" data-skills="Cyber Security Network Security OWASP Linux Python Auditing">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">G</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=6">Cyber Security Analyst Intern</a></h3>
+                  <div class="company-name">GlobalSoft Solutions • Chennai, India</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Perform OWASP security audits, vulnerability scanning, and SOC monitoring with enterprise security leads.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">Cyber Security</span>
+                <span class="tag">INTERNSHIP</span>
+                <span class="tag tag-success">9 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹30,000 / month Stipend</div>
+              <a href="job-detail.html?id=6" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 7 -->
+          <div class="card job-card" data-title="Flutter & Android Mobile Developer" data-company="Nexus AI Labs" data-category="Mobile Development" data-location="Pune, India" data-type="FULL_TIME" data-skills="Flutter Dart Android Java Kotlin Firebase REST API">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">N</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=7">Flutter & Android Mobile Developer</a></h3>
+                  <div class="company-name">Nexus AI Labs • Pune, India</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Design and ship cross-platform Flutter and native Android applications integrated with AI APIs.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">Mobile Development</span>
+                <span class="tag">FULL_TIME</span>
+                <span class="tag tag-success">11 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹7,00,000 - ₹11,00,000 LPA</div>
+              <a href="job-detail.html?id=7" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 8 -->
+          <div class="card job-card" data-title="UI / UX Product Designer" data-company="TechCorp Innovations" data-category="UI UX Design" data-location="Remote / Bangalore" data-type="CONTRACT" data-skills="Figma Wireframing Prototyping User Research UI UX Design">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">T</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=8">UI / UX Product Designer</a></h3>
+                  <div class="company-name">TechCorp Innovations • Remote / Bangalore</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Craft intuitive SaaS user journeys, interactive Figma prototypes, and responsive design systems.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">UI UX Design</span>
+                <span class="tag">CONTRACT</span>
+                <span class="tag tag-success">5 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹55,000 / month Contract</div>
+              <a href="job-detail.html?id=8" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 9 -->
+          <div class="card job-card" data-title="Java Backend Developer (Servlets & Spring)" data-company="GlobalSoft Solutions" data-category="Software Engineering" data-location="Hyderabad, India" data-type="CONTRACT" data-skills="Java Servlets JSP Spring Boot MySQL JDBC REST API">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">G</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=9">Java Backend Developer (Servlets & Spring)</a></h3>
+                  <div class="company-name">GlobalSoft Solutions • Hyderabad, India</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Architect scalable REST APIs, JDBC database services, and secure BCrypt authentication backends.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">Software Engineering</span>
+                <span class="tag">CONTRACT</span>
+                <span class="tag tag-success">14 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹60,000 / month Contract</div>
+              <a href="job-detail.html?id=9" class="btn btn-outline btn-sm">View & Apply</a>
+            </div>
+          </div>
+
+          <!-- Job Card 10 -->
+          <div class="card job-card" data-title="Campus Technical Support & Web Associate" data-company="Nexus AI Labs" data-category="Web Development" data-location="Remote / Pune" data-type="PART_TIME" data-skills="HTML CSS JavaScript SQL Customer Support Troubleshooting">
+            <div>
+              <div class="job-card-header">
+                <div class="company-logo">N</div>
+                <div class="job-info">
+                  <h3><a href="job-detail.html?id=10">Campus Technical Support & Web Associate</a></h3>
+                  <div class="company-name">Nexus AI Labs • Remote / Pune</div>
+                </div>
+              </div>
+              <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;">
+                Flexible part-time role supporting web portal deployments, SQL reporting, and student onboarding.
+              </p>
+              <div class="job-tags">
+                <span class="tag tag-primary">Web Development</span>
+                <span class="tag">PART_TIME</span>
+                <span class="tag tag-success">4 Applicants</span>
+              </div>
+            </div>
+            <div class="job-card-footer">
+              <div class="salary">₹20,000 / month Part-Time</div>
+              <a href="job-detail.html?id=10" class="btn btn-outline btn-sm">View & Apply</a>
             </div>
           </div>
         </div>
@@ -268,7 +420,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js"></script>
   <script>
     function applyJobFilters() {
       const kw = document.getElementById('filterKeyword').value.toLowerCase().trim();
@@ -280,16 +431,18 @@
       let visibleCount = 0;
 
       cards.forEach(card => {
-        const title = card.getAttribute('data-title').toLowerCase();
-        const company = card.getAttribute('data-company').toLowerCase();
-        const category = card.getAttribute('data-category');
-        const location = card.getAttribute('data-location').toLowerCase();
-        const jobType = card.getAttribute('data-type');
+        const title = (card.getAttribute('data-title') || '').toLowerCase();
+        const company = (card.getAttribute('data-company') || '').toLowerCase();
+        const category = card.getAttribute('data-category') || '';
+        const location = (card.getAttribute('data-location') || '').toLowerCase();
+        const jobType = card.getAttribute('data-type') || '';
+        const skills = (card.getAttribute('data-skills') || '').toLowerCase();
+        const bodyText = card.textContent.toLowerCase();
 
-        let matchKw = !kw || title.includes(kw) || company.includes(kw) || location.includes(kw);
-        let matchCat = cat === 'ALL' || category === cat;
-        let matchLoc = !loc || location.includes(loc);
-        let matchType = type === 'ALL' || jobType === type;
+        const matchKw = !kw || title.includes(kw) || company.includes(kw) || location.includes(kw) || skills.includes(kw) || category.toLowerCase().includes(kw) || bodyText.includes(kw);
+        const matchCat = cat === 'ALL' || category.toLowerCase() === cat.toLowerCase();
+        const matchLoc = !loc || location.includes(loc);
+        const matchType = type === 'ALL' || jobType === type;
 
         if (matchKw && matchCat && matchLoc && matchType) {
           card.style.display = 'flex';
@@ -299,7 +452,7 @@
         }
       });
 
-      document.getElementById('jobCountText').textContent = visibleCount + ' Jobs Found';
+      document.getElementById('jobCountText').textContent = visibleCount + (visibleCount === 1 ? ' Job Found' : ' Jobs Found');
       document.getElementById('noJobsMsg').style.display = visibleCount === 0 ? 'block' : 'none';
     }
 
@@ -311,14 +464,33 @@
       applyJobFilters();
     }
 
-    // Auto apply URL search params if present
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const kwParam = params.get('keyword');
       const catParam = params.get('category');
+      const locParam = params.get('location');
       const typeParam = params.get('type');
+
       if (kwParam) document.getElementById('filterKeyword').value = kwParam;
-      if (typeParam) document.getElementById('filterType').value = typeParam;
+      if (locParam) document.getElementById('filterLocation').value = locParam;
+      if (catParam && catParam !== '0') {
+        const catSelect = document.getElementById('filterCategory');
+        for (let opt of catSelect.options) {
+          if (opt.value.toLowerCase() === catParam.toLowerCase()) {
+            catSelect.value = opt.value;
+            break;
+          }
+        }
+      }
+      if (typeParam) {
+        const typeSelect = document.getElementById('filterType');
+        for (let opt of typeSelect.options) {
+          if (opt.value.toUpperCase() === typeParam.toUpperCase()) {
+            typeSelect.value = opt.value;
+            break;
+          }
+        }
+      }
       applyJobFilters();
     });
   </script>
