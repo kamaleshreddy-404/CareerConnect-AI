@@ -6,6 +6,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap');
 
 :root {
+  color-scheme: light;
   /* Light Theme (Default) */
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
@@ -39,6 +40,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg-main: #0b0f19;
   --bg-card: #151c2c;
   --bg-subtle: #1e293b;
@@ -413,9 +415,38 @@ a:hover {
   padding-left: 8px;
 }
 
-.search-input-group select option {
-  background-color: var(--bg-card);
+select,
+select.form-control,
+.search-input-group select {
   color: var(--text-main);
+  cursor: pointer;
+}
+
+select option,
+select optgroup,
+.search-input-group select option,
+.form-control option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="dark"] select,
+[data-theme="dark"] select.form-control,
+[data-theme="dark"] .search-input-group select {
+  color-scheme: dark;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] select.form-control {
+  background-color: #151c2c;
+}
+
+[data-theme="dark"] select option,
+[data-theme="dark"] select optgroup,
+[data-theme="dark"] .search-input-group select option,
+[data-theme="dark"] .form-control option {
+  background-color: #151c2c;
+  color: #f8fafc;
 }
 
 /* Modern Cards */

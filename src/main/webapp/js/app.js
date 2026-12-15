@@ -6,6 +6,7 @@
 (function applyInstantTheme() {
   const savedTheme = localStorage.getItem('careerconnect_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.style.colorScheme = savedTheme;
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -16,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function initTheme() {
   const savedTheme = localStorage.getItem('careerconnect_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.style.colorScheme = savedTheme;
   updateThemeIcon(savedTheme);
 }
 
@@ -23,6 +25,7 @@ function toggleTheme() {
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
   const newTheme = currentTheme === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', newTheme);
+  document.documentElement.style.colorScheme = newTheme;
   localStorage.setItem('careerconnect_theme', newTheme);
   updateThemeIcon(newTheme);
 }
