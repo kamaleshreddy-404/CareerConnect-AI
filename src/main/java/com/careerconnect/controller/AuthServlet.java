@@ -7,6 +7,7 @@ import com.careerconnect.service.AuthService;
 import com.careerconnect.util.SecurityUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -49,6 +50,13 @@ public class AuthServlet extends HttpServlet {
         if (action == null) action = "/login";
 
         switch (action) {
+            case "/logout":
+                HttpSession session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+                response.sendRedirect(request.getContextPath() + "/login.jsp?msg=logged_out");
+                break;
             case "/login":
                 handleLogin(request, response);
                 break;
@@ -74,6 +82,8 @@ public class AuthServlet extends HttpServlet {
             throws ServletException, IOException {
         String email = request.getParameter("email");
         String password = request.getParameter("password");
+        boolean rememberMe = "on".equalsIgnoreCase(request.getParameter("rememberMe"))
+                || "true".equalsIgnoreCase(request.getParameter("rememberMe"));
 
         AuthService.LoginResult result = authService.login(email, password, SecurityUtil.getClientIp(request));
         if (result.user != null) {
@@ -90,6 +100,12 @@ public class AuthServlet extends HttpServlet {
             session.setAttribute("userName", user.getName());
             session.setAttribute("userRole", user.getRole());
             SecurityUtil.getOrCreateCsrfToken(session);
+
+            Cookie rememberCookie = new Cookie("cc_remember_email", rememberMe ? user.getEmail() : "");
+            rememberCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+            rememberCookie.setHttpOnly(false);
+            rememberCookie.setMaxAge(rememberMe ? (7 * 24 * 60 * 60) : 0);
+            response.addCookie(rememberCookie);
 
             if ("ADMIN".equals(user.getRole())) {
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp");
@@ -115,8 +131,24 @@ public class AuthServlet extends HttpServlet {
         String name = SecurityUtil.nonNull(request.getParameter("name"));
         String email = SecurityUtil.nonNull(request.getParameter("email"));
         String password = request.getParameter("password");
+        String confirmPassword = request.getParameter("confirmPassword");
         String phone = SecurityUtil.nonNull(request.getParameter("phone"));
         String bio = SecurityUtil.nonNull(request.getParameter("bio"));
+        String headline = SecurityUtil.nonNull(request.getParameter("headline"));
+        String location = SecurityUtil.nonNull(request.getParameter("location"));
+
+        if (confirmPassword != null && !confirmPassword.equals(password)) {
+            request.setAttribute("error", "Password and Confirm Password do not match.");
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
+        if ("true".equalsIgnoreCase(request.getParameter("termsRequired"))
+                && !"on".equalsIgnoreCase(request.getParameter("terms"))
+                && !"true".equalsIgnoreCase(request.getParameter("terms"))) {
+            request.setAttribute("error", "Please accept the Terms & Conditions to create your account.");
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
 
         if (name.isEmpty() || !SecurityUtil.isValidEmail(email) || !SecurityUtil.isValidPassword(password)) {
             request.setAttribute("error", "Please enter a valid name, email address, and password (minimum 6 characters).");
@@ -131,6 +163,8 @@ public class AuthServlet extends HttpServlet {
         user.setPhone(phone);
         user.setRole("JOB_SEEKER");
         user.setBio(bio);
+        user.setHeadline(headline);
+        user.setLocation(location);
 
         if (authService.registerCandidate(user, SecurityUtil.getClientIp(request))) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=registered");
@@ -145,12 +179,31 @@ public class AuthServlet extends HttpServlet {
         String name = SecurityUtil.nonNull(request.getParameter("name"));
         String email = SecurityUtil.nonNull(request.getParameter("email"));
         String password = request.getParameter("password");
+        String confirmPassword = request.getParameter("confirmPassword");
         String phone = SecurityUtil.nonNull(request.getParameter("phone"));
         String companyName = SecurityUtil.nonNull(request.getParameter("companyName"));
         String position = SecurityUtil.nonNull(request.getParameter("position"));
         String website = SecurityUtil.nonNull(request.getParameter("website"));
         String industry = SecurityUtil.nonNull(request.getParameter("industry"));
         String location = SecurityUtil.nonNull(request.getParameter("location"));
+
+        if (confirmPassword != null && !confirmPassword.equals(password)) {
+            request.setAttribute("error", "Password and Confirm Password do not match.");
+            request.getRequestDispatcher("/register.jsp?tab=recruiter").forward(request, response);
+            return;
+        }
+        if ("true".equalsIgnoreCase(request.getParameter("termsRequired"))
+                && !"on".equalsIgnoreCase(request.getParameter("terms"))
+                && !"true".equalsIgnoreCase(request.getParameter("terms"))) {
+            request.setAttribute("error", "Please accept the Terms & Conditions to register.");
+            request.getRequestDispatcher("/register.jsp?tab=recruiter").forward(request, response);
+            return;
+        }
+        if (!SecurityUtil.isSafeUrl(website)) {
+            request.setAttribute("error", "Company website must start with http:// or https://");
+            request.getRequestDispatcher("/register.jsp?tab=recruiter").forward(request, response);
+            return;
+        }
 
         if (name.isEmpty() || companyName.isEmpty() || !SecurityUtil.isValidEmail(email) || !SecurityUtil.isValidPassword(password)) {
             request.setAttribute("error", "Please complete all required recruiter fields (password min 6 chars).");
@@ -197,28 +250,39 @@ public class AuthServlet extends HttpServlet {
 
     private void handleResetPassword(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String token = request.getParameter("token");
-        String email = request.getParameter("email");
+        String token = SecurityUtil.nonNull(request.getParameter("token"));
+        String email = SecurityUtil.nonNull(request.getParameter("email"));
         String newPassword = request.getParameter("newPassword");
+        String confirmPassword = request.getParameter("confirmPassword");
 
+        if (token.isEmpty()) {
+            request.setAttribute("resetEmail", email);
+            request.setAttribute("error", "A valid password reset token is required.");
+            request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
+            return;
+        }
+        if (confirmPassword != null && !confirmPassword.equals(newPassword)) {
+            request.setAttribute("resetEmail", email);
+            request.setAttribute("demoResetToken", token);
+            request.setAttribute("error", "New Password and Confirm Password do not match.");
+            request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
+            return;
+        }
         if (!SecurityUtil.isValidPassword(newPassword)) {
-            request.setAttribute("error", "New password must be at least 6 characters.");
+            request.setAttribute("resetEmail", email);
+            request.setAttribute("demoResetToken", token);
+            request.setAttribute("error", "New password must be between 6 and 128 characters.");
             request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
             return;
         }
 
-        boolean ok;
-        if (token != null && !token.trim().isEmpty()) {
-            ok = authService.resetPasswordWithToken(token, newPassword, SecurityUtil.getClientIp(request));
-        } else {
-            // Backward-compatible fallback if called without token parameter
-            ok = authService.resetPasswordLegacy(email, newPassword);
-        }
-
+        boolean ok = authService.resetPasswordWithToken(token, newPassword, SecurityUtil.getClientIp(request));
         if (ok) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=password_reset");
         } else {
-            request.setAttribute("error", "Invalid or expired reset token, or email address not found.");
+            request.setAttribute("resetEmail", email);
+            request.setAttribute("demoResetToken", token);
+            request.setAttribute("error", "Invalid or expired reset token.");
             request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
         }
     }

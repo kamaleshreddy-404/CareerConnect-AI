@@ -52,6 +52,9 @@ public class JobSeekerServlet extends HttpServlet {
             case "/apply":
                 handleApply(request, response, user, clientIp);
                 break;
+            case "/withdraw":
+                handleWithdraw(request, response, user, clientIp);
+                break;
             case "/save-job":
                 handleSaveJob(request, response, user, true);
                 break;
@@ -94,8 +97,16 @@ public class JobSeekerServlet extends HttpServlet {
             case "/resume/upload":
                 handleResumeUpload(request, response, user);
                 break;
+            case "/resume/primary":
+                handleSetPrimaryResume(request, response, user);
+                break;
             case "/resume/delete":
                 handleDeleteResume(request, response, user);
+                break;
+            case "/notification/read":
+                int notifId = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+                if (notifId > 0) candidateService.markNotificationRead(notifId, user.getId());
+                response.sendRedirect(request.getContextPath() + "/user-dashboard.jsp?msg=notifications_read#notifications");
                 break;
             case "/notifications/read":
                 candidateService.markAllNotificationsRead(user.getId());
@@ -107,11 +118,28 @@ public class JobSeekerServlet extends HttpServlet {
         }
     }
 
+    private void handleWithdraw(HttpServletRequest request, HttpServletResponse response, User user, String clientIp)
+            throws IOException {
+        int appId = SecurityUtil.parsePositiveInt(request.getParameter("applicationId"), 0);
+        if (appId > 0 && candidateService.withdrawApplication(appId, user.getId(), clientIp)) {
+            response.sendRedirect(request.getContextPath() + "/user-dashboard.jsp?msg=application_withdrawn#applications");
+        } else {
+            response.sendRedirect(request.getContextPath() + "/user-dashboard.jsp?msg=error#applications");
+        }
+    }
+
     private void handleApply(HttpServletRequest request, HttpServletResponse response, User user, String clientIp)
             throws IOException {
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
+        int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+        if (jobId <= 0) {
+            response.sendRedirect(request.getContextPath() + "/jobs/browse");
+            return;
+        }
         String coverLetter = SecurityUtil.nonNull(request.getParameter("coverLetter"));
         String resumePath = request.getParameter("resumePath");
+        if (resumePath != null && !resumePath.isBlank()) {
+            resumePath = SecurityUtil.sanitizeFilename(resumePath);
+        }
 
         String status = candidateService.applyForJob(user, jobId, coverLetter, resumePath, clientIp);
         if ("applied_success".equals(status)) {
@@ -125,11 +153,10 @@ public class JobSeekerServlet extends HttpServlet {
 
     private void handleSaveJob(HttpServletRequest request, HttpServletResponse response, User user, boolean save)
             throws IOException {
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
-        if (save) {
-            candidateService.saveJob(user.getId(), jobId);
-        } else {
-            candidateService.removeSavedJob(user.getId(), jobId);
+        int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+        if (jobId > 0) {
+            if (save) candidateService.saveJob(user.getId(), jobId);
+            else candidateService.removeSavedJob(user.getId(), jobId);
         }
         String redirect = request.getParameter("redirect");
         if (redirect != null && !redirect.isEmpty() && redirect.startsWith(request.getContextPath())) {
@@ -186,8 +213,8 @@ public class JobSeekerServlet extends HttpServlet {
     }
 
     private void handleDeleteEducation(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        candidateService.deleteEducation(id, user.getId());
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.deleteEducation(id, user.getId());
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#education");
     }
 
@@ -205,8 +232,8 @@ public class JobSeekerServlet extends HttpServlet {
     }
 
     private void handleDeleteExperience(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        candidateService.deleteExperience(id, user.getId());
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.deleteExperience(id, user.getId());
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#experience");
     }
 
@@ -227,13 +254,19 @@ public class JobSeekerServlet extends HttpServlet {
     }
 
     private void handleAddProject(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
+        String projectUrl = SecurityUtil.nonNull(request.getParameter("projectUrl"));
+        String githubUrl = SecurityUtil.nonNull(request.getParameter("githubUrl"));
+        if (!SecurityUtil.isSafeUrl(projectUrl) || !SecurityUtil.isSafeUrl(githubUrl)) {
+            response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=invalid_url#projects");
+            return;
+        }
         Project p = new Project();
         p.setUserId(user.getId());
         p.setTitle(SecurityUtil.nonNull(request.getParameter("title")));
         p.setDescription(SecurityUtil.nonNull(request.getParameter("description")));
         p.setTechStack(SecurityUtil.nonNull(request.getParameter("techStack")));
-        p.setProjectUrl(SecurityUtil.nonNull(request.getParameter("projectUrl")));
-        p.setGithubUrl(SecurityUtil.nonNull(request.getParameter("githubUrl")));
+        p.setProjectUrl(projectUrl);
+        p.setGithubUrl(githubUrl);
         p.setStartDate(SecurityUtil.nonNull(request.getParameter("startDate")));
         p.setEndDate(SecurityUtil.nonNull(request.getParameter("endDate")));
         candidateService.addProject(p);
@@ -241,12 +274,17 @@ public class JobSeekerServlet extends HttpServlet {
     }
 
     private void handleDeleteProject(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        candidateService.deleteProject(id, user.getId());
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.deleteProject(id, user.getId());
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#projects");
     }
 
     private void handleAddCertification(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
+        String credUrl = SecurityUtil.nonNull(request.getParameter("credentialUrl"));
+        if (!SecurityUtil.isSafeUrl(credUrl)) {
+            response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=invalid_url#certifications");
+            return;
+        }
         Certification c = new Certification();
         c.setUserId(user.getId());
         c.setName(SecurityUtil.nonNull(request.getParameter("name")));
@@ -254,14 +292,14 @@ public class JobSeekerServlet extends HttpServlet {
         c.setIssueDate(SecurityUtil.nonNull(request.getParameter("issueDate")));
         c.setExpiryDate(SecurityUtil.nonNull(request.getParameter("expiryDate")));
         c.setCredentialId(SecurityUtil.nonNull(request.getParameter("credentialId")));
-        c.setCredentialUrl(SecurityUtil.nonNull(request.getParameter("credentialUrl")));
+        c.setCredentialUrl(credUrl);
         candidateService.addCertification(c);
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#certifications");
     }
 
     private void handleDeleteCertification(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        candidateService.deleteCertification(id, user.getId());
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.deleteCertification(id, user.getId());
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#certifications");
     }
 
@@ -316,9 +354,15 @@ public class JobSeekerServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=resume_uploaded#resume");
     }
 
+    private void handleSetPrimaryResume(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.setPrimaryResume(id, user.getId());
+        response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#resume");
+    }
+
     private void handleDeleteResume(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        candidateService.deleteResume(id, user.getId());
+        int id = SecurityUtil.parsePositiveInt(request.getParameter("id"), 0);
+        if (id > 0) candidateService.deleteResume(id, user.getId());
         response.sendRedirect(request.getContextPath() + "/profile.jsp?msg=profile_updated#resume");
     }
 }

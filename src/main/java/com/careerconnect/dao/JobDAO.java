@@ -18,6 +18,7 @@ public class JobDAO {
         j1.setLocation("Bangalore, India"); j1.setJobType("FULL_TIME");
         j1.setSalaryRange("₹8,00,000 - ₹12,00,000 LPA"); j1.setExperienceLevel("Entry Level (Freshers)");
         j1.setStatus("ACTIVE"); j1.setFeatured(true);
+        j1.setDeadline("2026-12-31");
         j1.setSkillsCsv("Java, Spring Boot, React, MySQL, REST API, Git, Data Structures");
         j1.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         j1.setCompanyName("TechCorp Innovations"); j1.setCompanyLogo("techcorp_logo.png");
@@ -195,7 +196,7 @@ public class JobDAO {
                 ps.setInt(1, limit);
                 ResultSet rs = ps.executeQuery();
                 while (rs.next()) list.add(mapJob(rs));
-                if (!list.isEmpty()) return list;
+                return list;
             } catch (SQLException e) {
                 e.printStackTrace();
             } finally {
@@ -323,6 +324,7 @@ public class JobDAO {
                 if (rs.next()) {
                     return mapJob(rs);
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
             } finally {
@@ -371,31 +373,41 @@ public class JobDAO {
     public boolean createJob(Job job) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "INSERT INTO jobs (company_id, recruiter_id, category_id, title, description, requirements, location, job_type, salary_range, experience_level, status, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                pstmt.setInt(1, job.getCompanyId());
-                pstmt.setInt(2, job.getRecruiterId());
-                pstmt.setInt(3, job.getCategoryId());
-                pstmt.setString(4, job.getTitle());
-                pstmt.setString(5, job.getDescription());
-                pstmt.setString(6, job.getRequirements());
-                pstmt.setString(7, job.getLocation());
-                pstmt.setString(8, job.getJobType());
-                pstmt.setString(9, job.getSalaryRange());
-                pstmt.setString(10, job.getExperienceLevel());
-                pstmt.setString(11, job.getStatus() != null ? job.getStatus() : "ACTIVE");
-                pstmt.setBoolean(12, job.isFeatured());
-                int rows = pstmt.executeUpdate();
-                if (rows > 0) {
-                    ResultSet rs = pstmt.getGeneratedKeys();
-                    if (rs.next()) {
-                        job.setId(rs.getInt(1));
-                        saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+            String sql = "INSERT INTO jobs (company_id, recruiter_id, category_id, title, description, requirements, location, job_type, salary_range, experience_level, status, is_featured, deadline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            try {
+                conn.setAutoCommit(false);
+                try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                    pstmt.setInt(1, job.getCompanyId());
+                    pstmt.setInt(2, job.getRecruiterId());
+                    pstmt.setInt(3, job.getCategoryId());
+                    pstmt.setString(4, job.getTitle());
+                    pstmt.setString(5, job.getDescription());
+                    pstmt.setString(6, job.getRequirements());
+                    pstmt.setString(7, job.getLocation());
+                    pstmt.setString(8, job.getJobType());
+                    pstmt.setString(9, job.getSalaryRange());
+                    pstmt.setString(10, job.getExperienceLevel());
+                    pstmt.setString(11, job.getStatus() != null ? job.getStatus() : "ACTIVE");
+                    pstmt.setBoolean(12, job.isFeatured());
+                    setOptionalDate(pstmt, 13, job.getDeadline());
+                    int rows = pstmt.executeUpdate();
+                    if (rows > 0) {
+                        try (ResultSet rs = pstmt.getGeneratedKeys()) {
+                            if (rs.next()) {
+                                job.setId(rs.getInt(1));
+                                saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+                            }
+                        }
+                        conn.commit();
+                        return true;
                     }
-                    return true;
+                    conn.rollback();
+                    return false;
                 }
             } catch (SQLException e) {
+                rollbackQuietly(conn);
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -412,25 +424,32 @@ public class JobDAO {
     public boolean updateJob(Job job) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "UPDATE jobs SET title = ?, category_id = ?, description = ?, requirements = ?, location = ?, job_type = ?, salary_range = ?, experience_level = ?, is_featured = ? WHERE id = ?";
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setString(1, job.getTitle());
-                pstmt.setInt(2, job.getCategoryId());
-                pstmt.setString(3, job.getDescription());
-                pstmt.setString(4, job.getRequirements());
-                pstmt.setString(5, job.getLocation());
-                pstmt.setString(6, job.getJobType());
-                pstmt.setString(7, job.getSalaryRange());
-                pstmt.setString(8, job.getExperienceLevel());
-                pstmt.setBoolean(9, job.isFeatured());
-                pstmt.setInt(10, job.getId());
-                boolean updated = pstmt.executeUpdate() > 0;
-                if (updated && job.getSkillsCsv() != null) {
-                    saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+            String sql = "UPDATE jobs SET title = ?, category_id = ?, description = ?, requirements = ?, location = ?, job_type = ?, salary_range = ?, experience_level = ?, is_featured = ?, deadline = ? WHERE id = ?";
+            try {
+                conn.setAutoCommit(false);
+                try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                    pstmt.setString(1, job.getTitle());
+                    pstmt.setInt(2, job.getCategoryId());
+                    pstmt.setString(3, job.getDescription());
+                    pstmt.setString(4, job.getRequirements());
+                    pstmt.setString(5, job.getLocation());
+                    pstmt.setString(6, job.getJobType());
+                    pstmt.setString(7, job.getSalaryRange());
+                    pstmt.setString(8, job.getExperienceLevel());
+                    pstmt.setBoolean(9, job.isFeatured());
+                    setOptionalDate(pstmt, 10, job.getDeadline());
+                    pstmt.setInt(11, job.getId());
+                    boolean updated = pstmt.executeUpdate() > 0;
+                    if (updated && job.getSkillsCsv() != null) {
+                        saveJobSkills(conn, job.getId(), job.getSkillsCsv());
+                    }
+                    conn.commit();
+                    return updated;
                 }
-                return updated;
             } catch (SQLException e) {
+                rollbackQuietly(conn);
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -443,6 +462,20 @@ public class JobDAO {
             }
         }
         return false;
+    }
+
+    private static void setOptionalDate(PreparedStatement ps, int index, String rawDate) throws SQLException {
+        if (rawDate != null && rawDate.trim().matches("\\d{4}-\\d{2}-\\d{2}")) {
+            ps.setDate(index, java.sql.Date.valueOf(rawDate.trim()));
+        } else {
+            ps.setNull(index, Types.DATE);
+        }
+    }
+
+    private static void rollbackQuietly(Connection conn) {
+        try {
+            if (conn != null && !conn.getAutoCommit()) conn.rollback();
+        } catch (SQLException ignored) {}
     }
 
     private void saveJobSkills(Connection conn, int jobId, String skillsCsv) throws SQLException {
@@ -528,6 +561,10 @@ public class JobDAO {
         j.setStatus(rs.getString("status"));
         j.setCreatedAt(rs.getTimestamp("created_at"));
         try { j.setFeatured(rs.getBoolean("is_featured")); } catch (SQLException ignored) {}
+        try {
+            java.sql.Date dl = rs.getDate("deadline");
+            if (dl != null) j.setDeadline(dl.toString());
+        } catch (SQLException ignored) {}
         try { j.setSkillsCsv(rs.getString("skills_csv")); } catch (SQLException ignored) {}
         try {
             j.setCompanyName(rs.getString("company_name"));

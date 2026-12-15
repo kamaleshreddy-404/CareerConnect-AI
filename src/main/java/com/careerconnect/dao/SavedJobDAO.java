@@ -81,10 +81,13 @@ public class SavedJobDAO {
 
     public List<SavedJob> getSavedJobsByUser(int userId) {
         List<SavedJob> list = new ArrayList<>();
-        JobDAO jobDAO = new JobDAO();
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "SELECT s.id, s.user_id, s.job_id, s.saved_at FROM saved_jobs s WHERE s.user_id = ? ORDER BY s.saved_at DESC";
+            String sql = "SELECT s.id, s.user_id, s.job_id, s.saved_at, j.*, c.name as company_name, c.logo as company_logo, cat.name as category_name " +
+                    "FROM saved_jobs s JOIN jobs j ON s.job_id = j.id " +
+                    "JOIN companies c ON j.company_id = c.id " +
+                    "JOIN job_categories cat ON j.category_id = cat.id " +
+                    "WHERE s.user_id = ? ORDER BY s.saved_at DESC";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setInt(1, userId);
                 ResultSet rs = ps.executeQuery();
@@ -94,11 +97,24 @@ public class SavedJobDAO {
                     sj.setUserId(rs.getInt("user_id"));
                     sj.setJobId(rs.getInt("job_id"));
                     sj.setSavedAt(rs.getTimestamp("saved_at"));
-                    Job job = jobDAO.getJobById(sj.getJobId());
-                    if (job != null) {
-                        sj.setJob(job);
-                        list.add(sj);
-                    }
+                    Job job = new Job();
+                    job.setId(rs.getInt("job_id"));
+                    job.setCompanyId(rs.getInt("company_id"));
+                    job.setRecruiterId(rs.getInt("recruiter_id"));
+                    job.setCategoryId(rs.getInt("category_id"));
+                    job.setTitle(rs.getString("title"));
+                    job.setDescription(rs.getString("description"));
+                    job.setRequirements(rs.getString("requirements"));
+                    job.setLocation(rs.getString("location"));
+                    job.setJobType(rs.getString("job_type"));
+                    job.setSalaryRange(rs.getString("salary_range"));
+                    job.setExperienceLevel(rs.getString("experience_level"));
+                    job.setStatus(rs.getString("status"));
+                    job.setCompanyName(rs.getString("company_name"));
+                    job.setCompanyLogo(rs.getString("company_logo"));
+                    job.setCategoryName(rs.getString("category_name"));
+                    sj.setJob(job);
+                    list.add(sj);
                 }
                 return list;
             } catch (SQLException e) {
@@ -107,6 +123,7 @@ public class SavedJobDAO {
                 DBConnection.closeConnection(conn);
             }
         }
+        JobDAO jobDAO = new JobDAO();
         for (SavedJob s : mockSaved) {
             if (s.getUserId() == userId) {
                 Job job = jobDAO.getJobById(s.getJobId());

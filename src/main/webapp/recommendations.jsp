@@ -1,17 +1,26 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.AiCareerService, com.careerconnect.service.CandidateService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User user = (User) session.getAttribute("user");
     if (user == null) { response.sendRedirect(ctx + "/login.jsp"); return; }
 
-    AiCareerService aiService = new AiCareerService();
-    CandidateService candService = new CandidateService();
-    List<JobRecommendation> recs = aiService.getPersonalizedRecommendations(user.getId());
-    String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
+    @SuppressWarnings("unchecked")
+    List<JobRecommendation> recs = (List<JobRecommendation>) request.getAttribute("recommendations");
+    if (recs == null) recs = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    Set<Integer> savedIds = (Set<Integer>) request.getAttribute("savedJobIds");
+    if (savedIds == null) savedIds = Collections.emptySet();
+    @SuppressWarnings("unchecked")
+    Set<Integer> appliedIds = (Set<Integer>) request.getAttribute("appliedJobIds");
+    if (appliedIds == null) appliedIds = Collections.emptySet();
 
-    Set<Integer> savedIds = new HashSet<>();
-    for (SavedJob sj : candService.getSavedJobs(user.getId())) savedIds.add(sj.getJobId());
+    String filterType = (String) request.getAttribute("filterType");
+    if (filterType == null) filterType = "ALL";
+    String filterLocation = (String) request.getAttribute("filterLocation");
+    if (filterLocation == null) filterLocation = "";
+    int filterMinMatch = request.getAttribute("filterMinMatch") instanceof Integer ? (Integer) request.getAttribute("filterMinMatch") : 0;
+    String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,20 +39,48 @@
       <jsp:include page="/includes/sidebar.jsp" />
 
       <main>
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
           <div>
             <h1 style="font-size: 28px;">🎯 Personalized Job Recommendations</h1>
-            <p style="color: var(--text-muted);">Live skill-weighted job match scores computed from your profile skills &amp; resume</p>
+            <p style="color: var(--text-muted);">Live skill-weighted job match scores computed from your profile skills, location &amp; resume</p>
           </div>
           <a href="<%= ctx %>/profile.jsp#skills" class="btn btn-outline btn-sm">Update My Skills &rarr;</a>
         </div>
+
+        <form action="<%= ctx %>/recommendations.jsp" method="GET" class="card" style="margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+          <div style="flex: 1; min-width: 150px;">
+            <label class="form-label">Employment Type</label>
+            <select name="type" class="form-control">
+              <option value="ALL" <%= "ALL".equalsIgnoreCase(filterType) ? "selected" : "" %>>All Types</option>
+              <option value="FULL_TIME" <%= "FULL_TIME".equalsIgnoreCase(filterType) ? "selected" : "" %>>Full Time</option>
+              <option value="INTERNSHIP" <%= "INTERNSHIP".equalsIgnoreCase(filterType) ? "selected" : "" %>>Internship</option>
+              <option value="REMOTE" <%= "REMOTE".equalsIgnoreCase(filterType) ? "selected" : "" %>>Remote</option>
+              <option value="CONTRACT" <%= "CONTRACT".equalsIgnoreCase(filterType) ? "selected" : "" %>>Contract</option>
+            </select>
+          </div>
+          <div style="flex: 1; min-width: 150px;">
+            <label class="form-label">Location Filter</label>
+            <input type="text" name="location" value="<%= SecurityUtil.h(filterLocation) %>" class="form-control" placeholder="e.g. Bangalore or Remote">
+          </div>
+          <div style="min-width: 140px;">
+            <label class="form-label">Min Match %</label>
+            <select name="minMatch" class="form-control">
+              <option value="0" <%= filterMinMatch == 0 ? "selected" : "" %>>Any (0%+)</option>
+              <option value="50" <%= filterMinMatch == 50 ? "selected" : "" %>>50%+</option>
+              <option value="70" <%= filterMinMatch == 70 ? "selected" : "" %>>70%+</option>
+              <option value="85" <%= filterMinMatch == 85 ? "selected" : "" %>>85%+</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Filter Matches</button>
+        </form>
 
         <% if (recs != null && !recs.isEmpty()) { %>
           <div style="display: flex; flex-direction: column; gap: 18px;">
             <% for (JobRecommendation rec : recs) {
                 Job j = rec.getJob();
+                if (j == null) continue;
                 boolean saved = savedIds.contains(j.getId());
-                boolean applied = candService.hasApplied(user.getId(), j.getId());
+                boolean applied = appliedIds.contains(j.getId());
             %>
               <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 14px;">

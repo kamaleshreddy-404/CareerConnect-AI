@@ -1,34 +1,23 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.AiCareerService, com.careerconnect.service.JobService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, com.google.gson.Gson, com.google.gson.reflect.TypeToken, java.util.*"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User user = (User) session.getAttribute("user");
     if (user == null) { response.sendRedirect(ctx + "/login.jsp"); return; }
 
-    AiCareerService aiService = new AiCareerService();
-    JobService jobService = new JobService();
-    List<Job> activeJobs = jobService.searchJobs(null, 0, null, null, false);
+    @SuppressWarnings("unchecked")
+    List<Job> activeJobs = (List<Job>) request.getAttribute("activeJobs");
+    if (activeJobs == null) activeJobs = Collections.emptyList();
+    SkillGapReport report = (SkillGapReport) request.getAttribute("latestGap");
+    @SuppressWarnings("unchecked")
+    List<SkillGapReport> history = (List<SkillGapReport>) request.getAttribute("skillGapHistory");
+    if (history == null) history = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Map<String, String>> roadmap = (List<Map<String, String>>) request.getAttribute("roadmapSteps");
+    if (roadmap == null) roadmap = Collections.emptyList();
 
-    String jobIdParam = request.getParameter("jobId");
-    SkillGapReport report = null;
-    if (jobIdParam != null && !jobIdParam.isEmpty()) {
-        try {
-            report = aiService.analyzeSkillGap(user.getId(), null, Integer.parseInt(jobIdParam));
-        } catch (Exception ignored) {}
-    }
-    if (report == null) {
-        report = (SkillGapReport) session.getAttribute("latestSkillGapReport");
-    }
-    if (report == null) {
-        report = aiService.analyzeSkillGap(user.getId(), "Software Engineer", null);
-    }
-
-    List<SkillGapReport> history = aiService.getSkillGapHistory(user.getId());
-    List<Map<String, String>> roadmap = new ArrayList<>();
-    try {
-        roadmap = new Gson().fromJson(report.getRoadmapJson(), new TypeToken<List<Map<String, String>>>(){}.getType());
-    } catch (Exception ignored) {}
-
+    int selectedJobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+    String selectedRole = report != null && report.getTargetRole() != null ? report.getTargetRole() : "Software Engineer";
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
@@ -62,18 +51,18 @@
                 <select name="jobId" class="form-control">
                   <option value="0">-- Or Use Target Role Below --</option>
                   <% for (Job j : activeJobs) { %>
-                    <option value="<%= j.getId() %>"><%= SecurityUtil.h(j.getTitle()) %> (<%= SecurityUtil.h(j.getCompanyName()) %>)</option>
+                    <option value="<%= j.getId() %>" <%= (selectedJobId == j.getId()) ? "selected" : "" %>><%= SecurityUtil.h(j.getTitle()) %> (<%= SecurityUtil.h(j.getCompanyName()) %>)</option>
                   <% } %>
                 </select>
               </div>
               <div class="form-group">
                 <label class="form-label">Target Role Track</label>
                 <select name="targetRole" class="form-control">
-                  <option value="Software Engineer">Software Engineer</option>
-                  <option value="Data Scientist">Data Scientist</option>
-                  <option value="AI / ML Engineer">AI / ML Engineer</option>
-                  <option value="Cloud DevOps">Cloud DevOps</option>
-                  <option value="Web Developer">Web Developer</option>
+                  <option value="Software Engineer" <%= selectedRole.contains("Software") ? "selected" : "" %>>Software Engineer</option>
+                  <option value="Data Scientist" <%= selectedRole.contains("Data") ? "selected" : "" %>>Data Scientist</option>
+                  <option value="AI / ML Engineer" <%= selectedRole.contains("AI") ? "selected" : "" %>>AI / ML Engineer</option>
+                  <option value="Cloud DevOps" <%= selectedRole.contains("Cloud") ? "selected" : "" %>>Cloud DevOps</option>
+                  <option value="Web Developer" <%= selectedRole.contains("Web") ? "selected" : "" %>>Web Developer</option>
                 </select>
               </div>
             </div>
@@ -119,15 +108,48 @@
             </div>
           </div>
 
-          <h4 style="font-size: 16px; margin-bottom: 12px;">🗺️ Personalized Learning Roadmap</h4>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <% if (roadmap != null) { for (Map<String, String> step : roadmap) { %>
-              <div style="padding: 12px 16px; border-left: 3px solid var(--primary); background: var(--bg-subtle); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;">
-                <strong><%= SecurityUtil.h(step.get("week")) %> &mdash; <%= SecurityUtil.h(step.get("skill")) %>:</strong>
-                <span style="font-size: 13.5px; color: var(--text-muted);"><%= SecurityUtil.h(step.get("action")) %></span>
-              </div>
-            <% } } %>
-          </div>
+          <h4 style="font-size: 16px; margin-bottom: 12px;">🗺️ Personalized Weekly Learning Roadmap</h4>
+          <% if (!roadmap.isEmpty()) { %>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <% for (int idx = 0; idx < roadmap.size(); idx++) {
+                  Map<String, String> step = roadmap.get(idx);
+                  String status = step.getOrDefault("status", "NOT_STARTED");
+              %>
+                <div style="padding: 12px 16px; border-left: 3px solid <%= "COMPLETED".equals(status) ? "var(--success)" : ("IN_PROGRESS".equals(status) ? "var(--warning)" : "var(--primary)") %>; background: var(--bg-subtle); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  <div>
+                    <strong><%= SecurityUtil.h(step.get("week")) %> &mdash; <%= SecurityUtil.h(step.get("skill")) %>:</strong>
+                    <span style="font-size: 13.5px; color: var(--text-muted);"><%= SecurityUtil.h(step.get("action")) %></span>
+                  </div>
+                  <select class="form-control" style="width: auto; padding: 4px 8px; font-size: 12.5px;" onchange="updateRoadmapStep(<%= report != null ? report.getId() : 0 %>, <%= idx %>, this.value)">
+                    <option value="NOT_STARTED" <%= "NOT_STARTED".equals(status) ? "selected" : "" %>>Not Started</option>
+                    <option value="IN_PROGRESS" <%= "IN_PROGRESS".equals(status) ? "selected" : "" %>>In Progress</option>
+                    <option value="COMPLETED" <%= "COMPLETED".equals(status) ? "selected" : "" %>>Completed</option>
+                  </select>
+                </div>
+              <% } %>
+            </div>
+            <form id="roadmapSaveForm" action="<%= ctx %>/career/skill-gap/progress" method="POST" style="display:none;">
+              <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+              <input type="hidden" name="reportId" id="roadmapReportId">
+              <input type="hidden" name="roadmapJson" id="roadmapJsonInput">
+              <input type="hidden" name="progressPercentage" id="roadmapPctInput">
+            </form>
+            <script>
+              const currentRoadmap = <%= report != null && report.getRoadmapJson() != null ? report.getRoadmapJson() : "[]" %>;
+              function updateRoadmapStep(reportId, idx, newStatus) {
+                if (!reportId || !currentRoadmap[idx]) return;
+                currentRoadmap[idx].status = newStatus;
+                const done = currentRoadmap.filter(s => s.status === 'COMPLETED').length;
+                const pct = currentRoadmap.length ? Math.round((done / currentRoadmap.length) * 100) : 0;
+                document.getElementById('roadmapReportId').value = reportId;
+                document.getElementById('roadmapJsonInput').value = JSON.stringify(currentRoadmap);
+                document.getElementById('roadmapPctInput').value = pct;
+                document.getElementById('roadmapSaveForm').submit();
+              }
+            </script>
+          <% } else { %>
+            <div class="empty-state">Select a job or role above to generate your weekly learning roadmap.</div>
+          <% } %>
         </div>
 
         <% if (history != null && !history.isEmpty()) { %>

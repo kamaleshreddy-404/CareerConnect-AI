@@ -45,11 +45,19 @@ public class RecruiterService {
     }
 
     public boolean updateApplicationStatus(int applicationId, String status, String notes, int actorUserId, String clientIp) {
+        return updateApplicationStatusForRecruiter(0, applicationId, status, notes, actorUserId, clientIp);
+    }
+
+    public boolean updateApplicationStatusForRecruiter(int recruiterId, int applicationId, String status, String notes, int actorUserId, String clientIp) {
         if (!WORKFLOW_STATUSES.contains(status)) {
             return false;
         }
         Application app = applicationDAO.getApplicationById(applicationId);
         if (app == null) return false;
+        if (recruiterId > 0) {
+            Job job = jobDAO.getJobById(app.getJobId());
+            if (job == null || job.getRecruiterId() != recruiterId) return false;
+        }
 
         boolean ok = applicationDAO.updateApplicationStatusWithNotes(applicationId, status, notes);
         if (ok) {
@@ -68,6 +76,10 @@ public class RecruiterService {
     public boolean scheduleInterview(Interview interview, int actorUserId, String clientIp) {
         Application app = applicationDAO.getApplicationById(interview.getApplicationId());
         if (app == null) return false;
+        if (interview.getRecruiterId() > 0) {
+            Job job = jobDAO.getJobById(app.getJobId());
+            if (job == null || job.getRecruiterId() != interview.getRecruiterId()) return false;
+        }
 
         interview.setJobId(app.getJobId());
         interview.setCandidateId(app.getUserId());
@@ -83,7 +95,31 @@ public class RecruiterService {
         return ok;
     }
 
+    public boolean updateInterviewStatusOrReschedule(int interviewId, int recruiterId, Timestamp scheduledAt, String mode, String meetingLink, String location, String status, String notes, int actorUserId, String clientIp) {
+        Interview existing = interviewDAO.getInterviewById(interviewId);
+        if (existing == null || existing.getRecruiterId() != recruiterId) return false;
+        Timestamp targetTs = scheduledAt != null ? scheduledAt : existing.getScheduledAt();
+        String targetMode = (mode != null && !mode.isBlank()) ? mode : existing.getMode();
+        String targetLink = meetingLink != null ? meetingLink : existing.getMeetingLink();
+        String targetLoc = location != null ? location : existing.getLocation();
+        String targetStatus = (status != null && !status.isBlank()) ? status : existing.getStatus();
+        String targetNotes = notes != null ? notes : existing.getNotes();
+
+        boolean ok = interviewDAO.updateInterview(interviewId, targetTs, targetMode, targetLink, targetLoc, targetStatus, targetNotes);
+        if (ok) {
+            notificationDAO.createNotification(existing.getCandidateId(), "Interview Update: " + targetStatus,
+                    "Your interview status is now " + targetStatus + " (" + targetTs + ").");
+            adminDAO.logAudit(actorUserId, "INTERVIEW_" + targetStatus, "INTERVIEW", interviewId,
+                    "Recruiter updated interview #" + interviewId + " -> " + targetStatus, clientIp);
+        }
+        return ok;
+    }
+
     public boolean submitInterviewFeedback(InterviewFeedback fb, int actorUserId, String clientIp) {
+        Interview existing = interviewDAO.getInterviewById(fb.getInterviewId());
+        if (existing != null && fb.getRecruiterId() > 0 && existing.getRecruiterId() != fb.getRecruiterId()) {
+            return false;
+        }
         boolean ok = interviewDAO.addInterviewFeedback(fb);
         if (ok) {
             adminDAO.logAudit(actorUserId, "INTERVIEW_FEEDBACK_SUBMITTED", "INTERVIEW", fb.getInterviewId(),
@@ -92,9 +128,33 @@ public class RecruiterService {
         return ok;
     }
 
+    public boolean canViewCandidate(int recruiterId, int candidateUserId) {
+        for (Application a : applicationDAO.getApplicationsByRecruiter(recruiterId)) {
+            if (a.getUserId() == candidateUserId) return true;
+        }
+        return false;
+    }
+
     public Map<String, Object> getCandidateFullView(int candidateUserId) {
         Map<String, Object> profile = new LinkedHashMap<>();
-        profile.put("user", userDAO.getUserById(candidateUserId));
+        User raw = userDAO.getUserById(candidateUserId);
+        if (raw != null) {
+            User safeUser = new User();
+            safeUser.setId(raw.getId());
+            safeUser.setName(raw.getName());
+            safeUser.setEmail(raw.getEmail());
+            safeUser.setPhone(raw.getPhone());
+            safeUser.setRole(raw.getRole());
+            safeUser.setBio(raw.getBio());
+            safeUser.setHeadline(raw.getHeadline());
+            safeUser.setLocation(raw.getLocation());
+            safeUser.setLinkedinUrl(raw.getLinkedinUrl());
+            safeUser.setGithubUrl(raw.getGithubUrl());
+            safeUser.setProfilePic(raw.getProfilePic());
+            profile.put("user", safeUser);
+        } else {
+            profile.put("user", null);
+        }
         profile.put("skills", userDAO.getUserSkills(candidateUserId));
         profile.put("education", userDAO.getUserEducation(candidateUserId));
         profile.put("experience", userDAO.getUserExperience(candidateUserId));

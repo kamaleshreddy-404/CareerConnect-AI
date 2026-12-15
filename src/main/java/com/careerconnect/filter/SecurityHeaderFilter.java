@@ -23,13 +23,19 @@ public class SecurityHeaderFilter implements Filter {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("X-Frame-Options", "SAMEORIGIN");
         response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+        response.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
 
         HttpSession session = request.getSession(true);
         SecurityUtil.getOrCreateCsrfToken(session);
 
+        String uri = request.getRequestURI();
+        if (session.getAttribute("user") != null && uri != null
+                && !uri.contains("/css/") && !uri.contains("/js/") && !uri.contains("/uploads/")) {
+            response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        }
+
         // Enforce CSRF token validation on authenticated state-changing POST requests
         if ("POST".equalsIgnoreCase(request.getMethod())) {
-            String uri = request.getRequestURI();
             boolean isPublicAuth = uri.endsWith("/auth/login")
                     || uri.endsWith("/auth/register-user")
                     || uri.endsWith("/auth/register-recruiter")
@@ -37,8 +43,7 @@ public class SecurityHeaderFilter implements Filter {
                     || uri.endsWith("/auth/reset-password")
                     || uri.endsWith("/login.jsp")
                     || uri.endsWith("/register.jsp")
-                    || uri.endsWith("/forgot-password.jsp")
-                    || uri.endsWith("/api/ai-resume");
+                    || uri.endsWith("/forgot-password.jsp");
 
             boolean isMultipart = request.getContentType() != null
                     && request.getContentType().toLowerCase().startsWith("multipart/");

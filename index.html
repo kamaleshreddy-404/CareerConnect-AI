@@ -5,12 +5,21 @@
   <meta http-equiv="refresh" content="0; url=src/main/webapp/index.html">
   <title>CareerConnect AI - Redirecting to Landing Page</title>
   <script>
-    window.location.href = "src/main/webapp/index.html";
+    (function() {
+      var theme = localStorage.getItem('careerconnect_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      window.location.href = "src/main/webapp/index.html";
+    })();
   </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; text-align: center; padding: 64px 24px; margin: 0; background: #0b1020; color: #f8fafc; }
+    html[data-theme="light"] body { background: #ffffff; color: #0f172a; }
+    a { color: #2563eb; font-weight: 600; text-decoration: none; }
+  </style>
 </head>
-<body style="font-family: sans-serif; text-align: center; padding: 50px;">
+<body>
   <h2>CareerConnect AI</h2>
-  <p>Loading application home page...</p>
+  <p>Loading static UI preview...</p>
   <a href="src/main/webapp/index.html">Click here if you are not redirected automatically.</a>
 </body>
 </html>

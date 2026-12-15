@@ -32,6 +32,17 @@ public class RecruiterDAO {
         r2.setUserEmail("hr@globalsoft.com");
         r2.setCompanyName("GlobalSoft Solutions");
         mockRecruiters.add(r2);
+
+        Recruiter r3 = new Recruiter();
+        r3.setId(3);
+        r3.setUserId(6);
+        r3.setCompanyId(3);
+        r3.setPosition("AI Talent Acquisition Lead");
+        r3.setStatus("PENDING");
+        r3.setUserName("Nexus Talent Lead");
+        r3.setUserEmail("talent@nexusai.com");
+        r3.setCompanyName("Nexus AI Labs");
+        mockRecruiters.add(r3);
     }
 
     public boolean registerRecruiter(Recruiter recruiter) {
@@ -42,7 +53,7 @@ public class RecruiterDAO {
                 pstmt.setInt(1, recruiter.getUserId());
                 pstmt.setInt(2, recruiter.getCompanyId());
                 pstmt.setString(3, recruiter.getPosition());
-                pstmt.setString(4, recruiter.getStatus() != null ? recruiter.getStatus() : "APPROVED");
+                pstmt.setString(4, recruiter.getStatus() != null ? recruiter.getStatus() : "PENDING");
                 int rows = pstmt.executeUpdate();
                 if (rows > 0) {
                     ResultSet rs = pstmt.getGeneratedKeys();
@@ -77,8 +88,10 @@ public class RecruiterDAO {
                 if (rs.next()) {
                     return mapRecruiter(rs);
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -87,7 +100,30 @@ public class RecruiterDAO {
         for (Recruiter r : mockRecruiters) {
             if (r.getUserId() == userId) return r;
         }
-        return mockRecruiters.isEmpty() ? null : mockRecruiters.get(0);
+        return null;
+    }
+
+    public Recruiter getRecruiterById(int recruiterId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "SELECT r.*, u.name as user_name, u.email as user_email, c.name as company_name " +
+                         "FROM recruiters r JOIN users u ON r.user_id = u.id JOIN companies c ON r.company_id = c.id WHERE r.id = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setInt(1, recruiterId);
+                ResultSet rs = pstmt.executeQuery();
+                if (rs.next()) return mapRecruiter(rs);
+                return null;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return null;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (Recruiter r : mockRecruiters) {
+            if (r.getId() == recruiterId) return r;
+        }
+        return null;
     }
 
     public List<Recruiter> getAllRecruiters() {

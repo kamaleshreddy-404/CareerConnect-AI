@@ -99,12 +99,18 @@ public final class SecurityUtil {
 
     public static String getClientIp(HttpServletRequest request) {
         if (request == null) return "unknown";
-        String fwd = request.getHeader("X-Forwarded-For");
-        if (fwd != null && !fwd.isEmpty()) {
-            return fwd.split(",")[0].trim();
-        }
         String remote = request.getRemoteAddr();
-        return remote != null ? remote : "127.0.0.1";
+        return (remote != null && !remote.isBlank()) ? remote : "127.0.0.1";
+    }
+
+    public static int parsePositiveInt(String raw, int fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try {
+            int val = Integer.parseInt(raw.trim());
+            return val > 0 ? val : fallback;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
     }
 
     public static String nonNull(String s) {

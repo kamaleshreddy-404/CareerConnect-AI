@@ -1,16 +1,14 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.AiCareerService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User user = (User) session.getAttribute("user");
     if (user == null) { response.sendRedirect(ctx + "/login.jsp"); return; }
 
-    AiCareerService aiService = new AiCareerService();
-    List<ResumeAnalysis> history = aiService.getAnalysisHistory(user.getId());
-    ResumeAnalysis latest = (ResumeAnalysis) session.getAttribute("latestResumeAnalysis");
-    if (latest == null && !history.isEmpty()) {
-        latest = history.get(0);
-    }
+    @SuppressWarnings("unchecked")
+    List<ResumeAnalysis> history = (List<ResumeAnalysis>) request.getAttribute("analysisHistory");
+    if (history == null) history = Collections.emptyList();
+    ResumeAnalysis latest = (ResumeAnalysis) request.getAttribute("latestAnalysis");
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
@@ -35,9 +33,14 @@
           <p style="color: var(--text-muted);">Upload a PDF resume or paste content for keyword scoring, technical skills extraction, section feedback &amp; history</p>
         </div>
 
-        <!-- Upload & Scan Form -->
+        <!-- Upload & Scan Form with Tab Switcher -->
         <div class="card no-print" style="margin-bottom: 28px;">
-          <form action="<%= ctx %>/api/ai-resume" method="POST" enctype="multipart/form-data">
+          <div style="display: flex; gap: 8px; margin-bottom: 18px; background: var(--bg-subtle); padding: 4px; border-radius: var(--radius-md); max-width: 420px;">
+            <button type="button" id="tabUploadPdf" onclick="switchAnalyzerMode('pdf')" class="btn btn-primary btn-sm" style="flex: 1;">📄 Upload PDF Resume</button>
+            <button type="button" id="tabPasteText" onclick="switchAnalyzerMode('text')" class="btn btn-outline btn-sm" style="flex: 1;">📝 Paste Resume Text</button>
+          </div>
+
+          <form id="analyzerForm" action="<%= ctx %>/api/ai-resume" method="POST" enctype="multipart/form-data" onsubmit="const btn = document.getElementById('analyzeSubmitBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Analyzing Resume...'; }">
             <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
             <input type="hidden" name="mode" value="jsp">
 
@@ -52,20 +55,47 @@
                   <option value="Web Developer">Web Developer (React / JS)</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label class="form-label">Upload PDF Resume (Optional, Max 5 MB)</label>
-                <input type="file" name="resumeFile" accept="application/pdf,.pdf" class="form-control">
+              <div id="pdfUploadGroup" class="form-group">
+                <label class="form-label">Upload PDF Resume (Max 5 MB, %PDF- validated)</label>
+                <input type="file" id="resumeFileInput" name="resumeFile" accept="application/pdf,.pdf" class="form-control">
               </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Additional Resume Text / Summary (optional if uploading PDF)</label>
-              <textarea name="resumeText" class="form-control" rows="4" placeholder="Paste additional skills, internship highlights, or project details..."></textarea>
+            <div id="pasteTextGroup" class="form-group" style="display: none;">
+              <label class="form-label">Paste Resume Text / Skills / Summary</label>
+              <textarea id="resumeTextInput" name="resumeText" class="form-control" rows="5" placeholder="Paste your skills, projects, education, and work experience here..."></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg">Analyze Resume &amp; Save Report</button>
+            <div class="form-group">
+              <label class="form-label">Optional Target Job Description (Improves Custom Keyword Matching)</label>
+              <textarea name="jobDescription" class="form-control" rows="2" placeholder="Paste target job requirements (optional)..."></textarea>
+            </div>
+
+            <button id="analyzeSubmitBtn" type="submit" class="btn btn-primary btn-lg">Analyze Resume &amp; Save Report</button>
           </form>
         </div>
+
+        <script>
+          function switchAnalyzerMode(mode) {
+            const pdfGrp = document.getElementById('pdfUploadGroup');
+            const txtGrp = document.getElementById('pasteTextGroup');
+            const tabPdf = document.getElementById('tabUploadPdf');
+            const tabTxt = document.getElementById('tabPasteText');
+            const fileIn = document.getElementById('resumeFileInput');
+            if (mode === 'pdf') {
+              pdfGrp.style.display = 'block';
+              txtGrp.style.display = 'none';
+              tabPdf.className = 'btn btn-primary btn-sm';
+              tabTxt.className = 'btn btn-outline btn-sm';
+            } else {
+              pdfGrp.style.display = 'none';
+              txtGrp.style.display = 'block';
+              if (fileIn) fileIn.value = '';
+              tabPdf.className = 'btn btn-outline btn-sm';
+              tabTxt.className = 'btn btn-primary btn-sm';
+            }
+          }
+        </script>
 
         <!-- Latest Report Display -->
         <% if (latest != null) { %>
@@ -82,9 +112,10 @@
                 </div>
                 <div class="no-print" style="display: flex; flex-direction: column; gap: 6px;">
                   <% if (latest.getId() > 0) { %>
+                    <a href="<%= ctx %>/career/download-analysis-pdf?id=<%= latest.getId() %>" class="btn btn-primary btn-sm">📥 Download Report (.pdf)</a>
                     <a href="<%= ctx %>/career/download-analysis?id=<%= latest.getId() %>" class="btn btn-outline btn-sm">📥 Download Report (.txt)</a>
                   <% } %>
-                  <button type="button" onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print / Save PDF</button>
+                  <button type="button" onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print View</button>
                 </div>
               </div>
             </div>
@@ -162,7 +193,16 @@
                       <td><span class="tag tag-primary"><%= ra.getAtsScore() %>/100</span></td>
                       <td><span class="tag"><%= SecurityUtil.h(ra.getAnalysisSource()) %></span></td>
                       <td><%= ra.getAnalyzedAt() != null ? ra.getAnalyzedAt().toString().substring(0, 10) : "" %></td>
-                      <td><a href="<%= ctx %>/career/download-analysis?id=<%= ra.getId() %>" class="btn btn-outline btn-sm">Download</a></td>
+                      <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <a href="<%= ctx %>/resume-analyzer.jsp?viewId=<%= ra.getId() %>" class="btn btn-outline btn-sm">View</a>
+                        <a href="<%= ctx %>/career/download-analysis-pdf?id=<%= ra.getId() %>" class="btn btn-outline btn-sm">PDF</a>
+                        <a href="<%= ctx %>/career/download-analysis?id=<%= ra.getId() %>" class="btn btn-outline btn-sm">TXT</a>
+                        <form action="<%= ctx %>/career/analysis/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this saved analysis report?');">
+                          <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                          <input type="hidden" name="analysisId" value="<%= ra.getId() %>">
+                          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                      </td>
                     </tr>
                   <% } %>
                 </tbody>

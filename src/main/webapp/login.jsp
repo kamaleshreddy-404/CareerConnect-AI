@@ -1,13 +1,18 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.util.SecurityUtil"%>
+<%@ page import="com.careerconnect.util.SecurityUtil, jakarta.servlet.http.Cookie"%>
 <%
     String ctx = request.getContextPath();
-    if ("true".equals(request.getParameter("logout"))) {
-        session.invalidate();
-        response.sendRedirect(ctx + "/login.jsp?msg=logged_out");
-        return;
-    }
     String error = (String) request.getAttribute("error");
+    String rememberedEmail = "";
+    Cookie[] cookies = request.getCookies();
+    if (cookies != null) {
+        for (Cookie c : cookies) {
+            if ("cc_remember_email".equals(c.getName()) && c.getValue() != null) {
+                rememberedEmail = c.getValue();
+                break;
+            }
+        }
+    }
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,7 +41,7 @@
       <form id="loginForm" action="<%= ctx %>/auth/login" method="POST">
         <div class="form-group">
           <label class="form-label">Email Address</label>
-          <input type="email" name="email" class="form-control" placeholder="name@college.edu or company.com" required>
+          <input type="email" name="email" value="<%= SecurityUtil.h(rememberedEmail) %>" class="form-control" placeholder="name@college.edu or company.com" required>
         </div>
 
         <div class="form-group">
@@ -44,14 +49,23 @@
             <label class="form-label" style="margin-bottom: 0;">Password</label>
             <a href="<%= ctx %>/auth/forgot-password" style="font-size: 13px;">Forgot Password?</a>
           </div>
-          <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+          <div class="password-wrap">
+            <input type="password" id="loginPasswordInput" name="password" class="form-control" placeholder="Enter password" required>
+            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPasswordInput', this)">Show</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="display: flex; align-items: center; justify-content: space-between;">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" name="rememberMe" <%= !rememberedEmail.isEmpty() ? "checked" : "" %>> Remember email on this browser
+          </label>
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 6px;">Log In</button>
       </form>
 
       <div style="margin-top: 24px; background: var(--bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color);">
-        <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--primary);">🔑 Quick Demo Accounts (Password: password123):</h5>
+        <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--primary);">🔑 Local Demo Accounts (Seed Password: password123):</h5>
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <button type="button" onclick="loginDemo('alex.student@college.edu', 'password123')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
             👤 Candidate: alex.student@college.edu

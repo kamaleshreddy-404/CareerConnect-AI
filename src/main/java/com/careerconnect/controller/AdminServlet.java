@@ -67,41 +67,62 @@ public class AdminServlet extends HttpServlet {
 
         switch (path) {
             case "/approve-recruiter":
-                int rId = Integer.parseInt(request.getParameter("recruiterId"));
-                String status = request.getParameter("status");
-                adminService.updateRecruiterStatus(rId, status, user.getId(), clientIp);
+                int rId = SecurityUtil.parsePositiveInt(request.getParameter("recruiterId"), 0);
+                String status = SecurityUtil.nonNull(request.getParameter("status"));
+                if (rId > 0 && ("APPROVED".equals(status) || "REJECTED".equals(status) || "PENDING".equals(status))) {
+                    adminService.updateRecruiterStatus(rId, status, user.getId(), clientIp);
+                }
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=recruiter_updated#recruiters");
                 break;
             case "/flag-job":
-                int jobId = Integer.parseInt(request.getParameter("jobId"));
-                String jobStatus = request.getParameter("status");
-                adminService.updateJobStatus(jobId, jobStatus, user.getId(), clientIp);
+                int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+                String jobStatus = SecurityUtil.nonNull(request.getParameter("status"));
+                if (jobId > 0 && ("ACTIVE".equals(jobStatus) || "CLOSED".equals(jobStatus) || "FLAGGED".equals(jobStatus))) {
+                    adminService.updateJobStatus(jobId, jobStatus, user.getId(), clientIp);
+                }
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=job_flagged#fraud-control");
                 break;
             case "/toggle-user":
-                int targetUserId = Integer.parseInt(request.getParameter("userId"));
+                int targetUserId = SecurityUtil.parsePositiveInt(request.getParameter("userId"), 0);
                 boolean active = "true".equalsIgnoreCase(request.getParameter("active"));
-                adminService.toggleUserActive(targetUserId, active, user.getId(), clientIp);
+                if (targetUserId > 0) {
+                    adminService.toggleUserActive(targetUserId, active, user.getId(), clientIp);
+                }
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=user_updated#users");
                 break;
             case "/add-category":
                 String name = SecurityUtil.nonNull(request.getParameter("name"));
                 String icon = SecurityUtil.nonNull(request.getParameter("icon"));
                 String description = SecurityUtil.nonNull(request.getParameter("description"));
-                Category cat = new Category(0, name, icon.isEmpty() ? "code" : icon, description);
-                adminService.addCategory(cat, user.getId(), clientIp);
+                if (!name.isEmpty()) {
+                    Category cat = new Category(0, name, icon.isEmpty() ? "code" : icon, description);
+                    adminService.addCategory(cat, user.getId(), clientIp);
+                }
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=category_added#categories");
                 break;
+            case "/edit-category":
+                int editCatId = SecurityUtil.parsePositiveInt(request.getParameter("categoryId"), 0);
+                String editName = SecurityUtil.nonNull(request.getParameter("name"));
+                String editIcon = SecurityUtil.nonNull(request.getParameter("icon"));
+                String editDesc = SecurityUtil.nonNull(request.getParameter("description"));
+                if (editCatId > 0 && !editName.isEmpty()) {
+                    Category updatedCat = new Category(editCatId, editName, editIcon.isEmpty() ? "code" : editIcon, editDesc);
+                    adminService.updateCategory(updatedCat, user.getId(), clientIp);
+                }
+                response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=category_updated#categories");
+                break;
             case "/delete-category":
-                int catId = Integer.parseInt(request.getParameter("categoryId"));
-                adminService.deleteCategory(catId, user.getId(), clientIp);
-                response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=category_deleted#categories");
+                int catId = SecurityUtil.parsePositiveInt(request.getParameter("categoryId"), 0);
+                boolean deleted = catId > 0 && adminService.deleteCategory(catId, user.getId(), clientIp);
+                response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=" + (deleted ? "category_deleted" : "category_in_use") + "#categories");
                 break;
             case "/reply-message":
-                int msgId = Integer.parseInt(request.getParameter("messageId"));
+                int msgId = SecurityUtil.parsePositiveInt(request.getParameter("messageId"), 0);
                 String msgStatus = SecurityUtil.nonNull(request.getParameter("status"));
                 String adminReply = SecurityUtil.nonNull(request.getParameter("adminReply"));
-                adminService.replyContactMessage(msgId, msgStatus, adminReply, user.getId(), clientIp);
+                if (msgId > 0 && ("NEW".equals(msgStatus) || "IN_PROGRESS".equals(msgStatus) || "RESOLVED".equals(msgStatus))) {
+                    adminService.replyContactMessage(msgId, msgStatus, adminReply, user.getId(), clientIp);
+                }
                 response.sendRedirect(request.getContextPath() + "/admin-dashboard.jsp?msg=feedback_updated#feedback");
                 break;
             case "/update-settings":

@@ -11,6 +11,10 @@ public class JobService {
     private final JobDAO jobDAO = new JobDAO();
     private final CategoryDAO categoryDAO = new CategoryDAO();
 
+    public List<Job> getAllJobs() {
+        return jobDAO.getAllJobs();
+    }
+
     public List<Job> searchJobs(String keyword, int categoryId, String location, String jobType, boolean featuredOnly) {
         return jobDAO.searchJobsAdvanced(keyword, categoryId, location, jobType, featuredOnly);
     }

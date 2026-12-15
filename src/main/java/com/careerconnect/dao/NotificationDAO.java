@@ -89,6 +89,31 @@ public class NotificationDAO {
         return c;
     }
 
+    public boolean markAsRead(int notificationId, int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "UPDATE notifications SET is_read = TRUE WHERE id = ? AND user_id = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setInt(1, notificationId);
+                pstmt.setInt(2, userId);
+                return pstmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+
+        for (Notification n : mockNotifications) {
+            if (n.getId() == notificationId && n.getUserId() == userId) {
+                n.setRead(true);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean markAsRead(int notificationId) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {

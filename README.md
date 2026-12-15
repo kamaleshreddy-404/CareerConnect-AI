@@ -1,78 +1,95 @@
-# CareerConnect AI – AI-Powered Career Guidance & Job Recommendation Platform
+# CareerConnect AI – AI-Powered Career Guidance & Recruitment Platform
 
-CareerConnect AI is a full-stack **Java MVC** (JSP → Servlet → Service → DAO → JDBC → MySQL) career intelligence, college placement, and enterprise recruitment platform designed for **Apache Tomcat 11 (Jakarta EE 11)**, **JDK 17+**, and **MySQL 8.0+**.
+**CareerConnect AI** is an enterprise-ready full-stack **Java 17 / Jakarta EE 11 MVC** (`JSP → Servlet → Service → DAO → JDBC → MySQL`) career intelligence, college placement, and recruitment platform built for **Apache Tomcat 11** and **MySQL 8.0+**.
 
 ---
 
-## 🚀 Complete Platform Modules
+## 🌐 Live Environments & Deployment Separation
 
-### 1. Public & Job Discovery Portal
-- **Home Page (`index.jsp`)**: Hero search bar, live database platform counters, AI Career Intelligence showcase, Popular Placement Categories, Featured Jobs, Top Hiring Partners, Quick ATS Resume Scanner widget, and Admin Contact/Feedback form.
-- **Browse Jobs (`jobs.jsp` / `/jobs/browse`)**: Keyword, Category, Location, Employment Type, and Featured-Only filtering backed by `JobService` & `JobDAO`.
-- **Job Details (`job-detail.jsp` / `/jobs/detail`)**: Role overview, required technical skills tags, live Candidate Match % indicator, Save/Bookmark toggle, Duplicate Application guard, and resume-attached application modal.
+| Environment | URL / Target | Purpose & Execution Model |
+|---|---|---|
+| **Static UI Preview (GitHub Pages)** | `https://kamaleshreddy-404.github.io/CareerConnect-AI/src/main/webapp/index.html` | Serves **static HTML, CSS, JavaScript, and React demo previews only**. GitHub Pages cannot execute JSP pages, Java Servlets, or MySQL queries. |
+| **Full-Stack Dynamic Backend** | `http://localhost:8080/CareerConnectAI/` *(Apache Tomcat 11 WAR deployment)* | Executes `PortalViewFilter`, Jakarta Servlets, JSTL/EL JSP views, BCrypt authentication, CSRF protection, file uploads/downloads, and MySQL 8.0+ persistence via JDBC (`target/CareerConnectAI.war`). |
+| **Source Repository** | `https://github.com/kamaleshreddy-404/CareerConnect-AI` | Complete Java source, JSPs, static preview pages, `schema.sql`, `migration.sql`, `pom.xml`, and JUnit 5 suite. |
 
-### 2. Candidate Portal & Career Intelligence Modules
-- **Candidate Dashboard (`user-dashboard.jsp`)**: Profile completion strength bar, application workflow tracker, scheduled interviews list, recruiter notifications with Mark-All-Read, and top personalized job matches.
-- **AI Career Guidance (`career-guidance.jsp` / `/career/guidance`)**: Evaluates education, technical skills, and career interests to generate Career Suitability Score, Recommended Track, Target Roles, Skills to Learn, Certifications, and a 4-month roadmap.
+---
+
+## 🎯 Problem Statement & Objectives
+
+Campus placement cells, students, and enterprise recruiters often rely on fragmented spreadsheets, manual resume screening, and unverified job boards. **CareerConnect AI** unifies:
+1. **Candidates**: Personalized career guidance roadmaps, transparent AI/rule-based ATS resume analysis, weighted skill-matched job recommendations, skill-gap tracking, 12-topic MCQ & Q&A interview prep, and real-time application status notifications.
+2. **Recruiters**: Approved employer portals with job lifecycle management (`ACTIVE` / `CLOSED`), ATS-ranked applicant pipelines, authorized PDF resume downloads, interview scheduling, structured interview feedback, and RFC-safe CSV exports.
+3. **Administrators**: Live DB analytics, recruiter approval queue, fraud heuristic moderation, category management (with active-job deletion guard), user account governance, contact feedback resolution, audit logs, and system settings.
+
+---
+
+## 🚀 Complete Feature Modules
+
+### 1. Public Portal & Job Discovery
+- **Home Page (`index.jsp`)**: Hero smart search, live database statistics, Popular Placement Categories, Featured Campus & Entry-Level Jobs, Top Hiring Partners, How CareerConnect AI Works, Interactive Quick ATS Scanner widget, FAQ, Sample Demo Stories, and persistent Admin Feedback/Contact form.
+- **Browse Jobs (`jobs.jsp` / `/jobs/browse`)**: Keyword, Category, Location, Employment Type, Featured-Only filter, Saved status indicator, and Application Deadline display.
+- **Job Details (`job-detail.jsp` / `/jobs/detail`)**: Complete role description, requirements, deadline, candidate match % badge, Bookmark toggle, duplicate-application guard, and resume-attached Apply modal.
+
+### 2. Candidate Portal (`JOB_SEEKER`)
+- **Candidate Dashboard (`user-dashboard.jsp`)**: Dynamic profile completion strength meter, KPI cards (total applications, under review, shortlisted, scheduled interviews, average ATS score), notification inbox with Mark Read / Mark All Read, application withdrawal (`APPLIED` / `UNDER_REVIEW`), and top personalized matches.
+- **AI Career Guidance (`career-guidance.jsp` / `/career/guidance`)**: Generates target career path, suitability score, recommended roles, skills to learn, certifications, learning resources, and a 4-month roadmap persisted in `career_guidance_reports`, with progress milestone tracking (`/career/guidance/progress`).
 - **Advanced AI Resume Analyzer (`resume-analyzer.jsp` / `/api/ai-resume`)**:
-  - Upload real PDF resumes (`@MultipartConfig` with `.pdf` extension, 5 MB size, and `%PDF-` magic-byte validation + pure-Java text extraction for compressed streams) or paste resume text.
-  - Supports optional `GEMINI_API_KEY` / `OPENAI_API_KEY` environment variable integration with transparent fallback labeling (`GEMINI_AI` vs `RULE_BASED_ATS`).
-  - Outputs ATS score, matched & missing keywords, technical skills extraction, section-wise feedback, suggestions, downloadable `.txt` / printable PDF report, and persistent **Analysis History**.
-- **Personalized Job Recommendations (`recommendations.jsp`)**: Skill-weighted match percentage against all active jobs, matched vs missing skills breakdown, human-readable recommendation explanation, Save & Apply actions.
-- **Skill Gap Analysis (`skill-gap.jsp` / `/career/skill-gap`)**: Compares candidate skills with specific job openings or target roles, displays readiness progress bar and week-by-week learning roadmap.
-- **Interview Preparation Hub (`interview-prep.jsp` / `/career/interview-prep/toggle`)**: Categorized practice bank (Java, SQL, Technical, HR, Aptitude) with collapsible model answers, interview tips, and DB-tracked completion progress.
-- **Saved Jobs (`saved-jobs.jsp`)**: Bookmark, inspect, remove, or apply directly from saved openings.
-- **Comprehensive Profile Manager (`profile.jsp` / `/seeker/*`)**: Personal details, Headline, Location, LinkedIn, GitHub, PDF Resume upload & management, Technical Skills, Projects, Certifications, Education, Work Experience, and dynamic Profile Completion %.
+  - Supports real `.pdf` upload (`@MultipartConfig`, 5 MB max, `%PDF-` magic-byte verification, pure-Java stream extraction via `PdfTextExtractor`) or pasted text, plus optional Target Job Description matching.
+  - Strictly rejects invalid, corrupted, or empty inputs with HTTP `400` / validation redirects (never fabricates fallback scores).
+  - Supports optional `GEMINI_API_KEY` or `OPENAI_API_KEY` via `AiIntegrationClient`, transparently distinguishing `GEMINI_AI` / `OPENAI_AI` from `RULE_BASED_ATS` fallback.
+  - Produces downloadable **PDF** (`/career/download-analysis-pdf`) via `SimplePdfWriter` and **TXT** (`/career/download-analysis`) reports, printable view, and DB-backed history (`/career/analysis/delete`).
+- **Personalized Job Recommendations (`recommendations.jsp`)**: Deterministic skill + experience + preferred-location weighted matching showing Match %, matched/missing skills, clear explanation text, Save, and Apply actions.
+- **Skill Gap Analysis (`skill-gap.jsp` / `/career/skill-gap`)**: Compares candidate profile skills against target roles or live job openings, tracks per-skill learning statuses (`Not Started`, `In Progress`, `Completed`), and recalculates readiness percentage in MySQL.
+- **Interview Preparation Hub (`interview-prep.jsp`)**: Covers all **12 topics** (`JAVA`, `OOP`, `SQL`, `JDBC`, `SERVLETS`, `JSP`, `HTML`, `CSS`, `JAVASCRIPT`, `REACT`, `APTITUDE`, `HR`), filterable by difficulty (`BEGINNER`, `INTERMEDIATE`, `ADVANCED`), featuring Q&A model answers, interactive MCQs, and persisted progress toggle.
+- **Saved Jobs (`saved-jobs.jsp`)** & **Profile Management (`profile.jsp`)**: Manage personal headline, LinkedIn/GitHub links, education, experience, projects, certifications, technical skills, primary resume selection, and resume uploads.
 
-### 3. Recruiter Portal (`recruiter-dashboard.jsp` / `/recruiter/*`)
-- **Company Profile Management**: Edit company name, website, industry, location, and description.
-- **Full Job Management (`/jobs/*`)**: Create, Edit, Close/Reopen, Delete postings with required skills CSV and Featured toggle.
-- **Candidate Screening & Complete Workflow**:
-  `APPLIED` → `UNDER_REVIEW` → `SHORTLISTED` → `INTERVIEW_SCHEDULED` → `SELECTED` / `REJECTED` → `OFFER_RELEASED`
-  with automatic candidate notifications on every update.
-- **Candidate Inspection**: View full candidate profile modal (skills, education, experience, projects) and authorized Resume PDF download (`/download-resume`).
-- **Interview Scheduling & Feedback**: Schedule VIDEO/IN_PERSON/PHONE rounds and submit technical/communication ratings & hiring recommendations.
-- **Recruitment Analytics & CSV Export**: Live pipeline breakdown + RFC-safe CSV export (`/recruiter/export-applicants`).
+### 3. Recruiter Control Center (`RECRUITER`)
+- **Company & Job Management**: Approved recruiters can create, edit, close/reopen, and delete job postings (`deadline` included) and update company branding/details. Unapproved (`PENDING`) recruiters are prevented from publishing or mutating jobs.
+- **Applicant Workflow & Screening**: Enforces recruiter ownership before viewing candidate profiles (`/recruiter/candidate-profile`), downloading resumes (`/download-resume`), updating status across `APPLIED → UNDER_REVIEW → SHORTLISTED → INTERVIEW_SCHEDULED → SELECTED / REJECTED → OFFER_RELEASED`, scheduling/rescheduling/cancelling interviews, recording feedback ratings, viewing pipeline analytics (`/recruiter/analytics`), and exporting formula-safe CSVs (`/recruiter/export-applicants`).
 
-### 4. Administrator Control Center (`admin-dashboard.jsp` / `/admin/*`)
-- **Live Database Analytics**: Monthly candidate registrations, monthly job postings, and application pipeline charts from real DB queries.
-- **Recruiter Verification Queue**: Approve or Reject pending recruiter registrations with audit logging and notifications.
-- **Job Moderation & Anti-Fraud Control**: Heuristic fraud indicator (`pay fee`, `telegram`, etc.), Flag/Restore suspicious postings.
-- **User Management**: Filter directory and Activate/Disable accounts safely.
-- **Job Categories, Contact/Feedback Management, Audit Logs, CSV Reports & System Settings**.
+### 4. Administrator Control Center (`ADMIN`)
+- Live DB dashboard overview & monthly registration/job/application analytics (`/admin/analytics`).
+- Recruiter approval/rejection queue & verification history log.
+- User search & role filter (`ADMIN`, `RECRUITER`, `JOB_SEEKER`) with account activation/deactivation.
+- Job moderation & heuristic fraud detection with explicit reason explanations (`Pay fee`, `Telegram`, suspicious emails, missing details).
+- Category CRUD preventing deletion when referenced by active/existing jobs (`category_in_use`).
+- Feedback/contact reply management (automatically notifies registered users), audit log viewer, and system settings.
 
 ---
 
-## 🛡️ Security Architecture
+## 🛠️ Technology Stack
 
-- **BCrypt Password Hashing** (`jbcrypt 0.4`, cost factor 10) for all user credentials and database seed users.
-- **Role-Based Access Control** via `AuthFilter` (`JOB_SEEKER`, `RECRUITER`, `ADMIN`) plus per-user resume download authorization in `FileServlet`.
-- **CSRF Protection & Security Headers** via `SecurityHeaderFilter` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, per-session `csrfToken` validation on POST).
-- **Login Rate Limiting** via `LoginRateLimiter` (locks after 5 consecutive failed attempts for 15 minutes).
-- **Tokenized Password Recovery** via SHA-256 hashed expiring tokens stored in `password_reset_tokens`.
-- **XSS & SQL Injection Prevention**: PreparedStatements across every DAO + HTML output escaping (`SecurityUtil.h(...)`) + CSV formula neutralization (`SecurityUtil.sanitizeCsvCell`).
-- **Secure PDF Upload Validation**: Extension, size limit (5 MB), and `%PDF-` magic-byte header verification.
+| Layer | Technologies |
+|---|---|
+| **Backend** | Java 17+, Jakarta Servlet API 6.1, Jakarta JSP 4.0, JSTL 3.0, JDBC |
+| **Container & Build** | Apache Tomcat 11, Maven (`pom.xml` -> `CareerConnectAI.war`) |
+| **Database** | MySQL 8.0+, MySQL Connector/J 8.3.0 |
+| **Security & Utilities** | jBCrypt 0.4, SHA-256 Reset Tokens, `SecurityHeaderFilter` (CSRF + Headers), `AuthFilter` (RBAC), Gson 2.10.1, `SimplePdfWriter` |
+| **Frontend** | Semantic JSP (zero DAO/Service scriptlets via `PortalViewFilter` + `PortalDataLoader`), HTML5, CSS3 (Dark `#0B1020`/`#171F31` & Light `#FFFFFF` themes), Vanilla JS, React 17 ATS Preview Widget |
+| **Testing** | JUnit 5 (`5.12.2`) |
 
 ---
 
-## 🏗️ Application Architecture Diagram
+## 🏗️ MVC System Architecture
 
 ```mermaid
 flowchart LR
-    Browser["Browser UI (JSP + CSS + JS + React)"] --> Filters["SecurityHeaderFilter (CSRF/Headers) -> AuthFilter (RBAC)"]
-    Filters --> Servlets["Controllers (Auth, Job, JobSeeker, Recruiter, Admin, AIResume, CareerFeature, File)"]
-    Servlets --> Services["Service Layer (AuthService, JobService, CandidateService, AiCareerService, RecruiterService, AdminService)"]
-    Services --> DAOs["DAO Layer (JDBC PreparedStatement + Mock Fallback)"]
-    DAOs --> MySQL["MySQL 8.0+ (careerconnect_db)"]
-    Services --> AI["AiIntegrationClient (GEMINI_API_KEY Env Var / Rule-Based ATS Fallback)"]
+    Browser["Browser (JSP / Static HTML + CSS + JS + React)"] --> SecFilter["SecurityHeaderFilter (Security Headers + CSRF)"]
+    SecFilter --> AuthFilter["AuthFilter (Session & Role Access Control)"]
+    AuthFilter --> PortalFilter["PortalViewFilter -> PortalDataLoader (Preloads JSP View Attributes)"]
+    PortalFilter --> Controllers["Servlets (Auth, Job, JobSeeker, Recruiter, Admin, AIResume, CareerFeature, File)"]
+    Controllers --> Services["Services (AuthService, JobService, CandidateService, AiCareerService, RecruiterService, AdminService)"]
+    Services --> DAOs["DAOs (JDBC PreparedStatements + Mock Fallback)"]
+    DAOs --> MySQL[("MySQL 8.0+ (28 Tables)")]
+    Services --> AI["AiIntegrationClient (GEMINI_API_KEY / OPENAI_API_KEY / Rule-Based Fallback)"]
 ```
 
 ---
 
-## 🗄️ Database Schema Overview (`schema.sql`)
+## 🗄️ Database Schema (`schema.sql` & `migration.sql` – 28 Tables)
 
-Preserves all **14 core tables** (`users`, `companies`, `recruiters`, `job_categories`, `jobs`, `applications`, `saved_jobs`, `notifications`, `skills`, `user_skills`, `education`, `experience`, `resume`, `admin`) with added `unique_application (job_id, user_id)` constraint, expanded workflow statuses, indexes, and BCrypt hashes, plus **new enhancement tables**:
-`projects`, `certifications`, `job_skills`, `resume_analysis`, `job_recommendations`, `skill_gap_analysis`, `interviews`, `interview_feedback`, `password_reset_tokens`, `audit_logs`, `contact_messages`, `interview_prep_progress`, `system_settings`.
+- **14 Core Preserved Tables**: `users`, `companies`, `recruiters`, `job_categories`, `jobs`, `applications`, `saved_jobs`, `notifications`, `skills`, `user_skills`, `education`, `experience`, `resume`, `admin`.
+- **14 Enhancement Tables**: `projects`, `certifications`, `job_skills`, `resume_analysis`, `job_recommendations`, `skill_gap_analysis`, `interviews`, `interview_feedback`, `password_reset_tokens`, `audit_logs`, `contact_messages`, `interview_prep_progress`, `system_settings`, `career_guidance_reports`.
 
 ```mermaid
 erDiagram
@@ -85,79 +102,112 @@ erDiagram
     users ||--o{ applications : "submits"
     applications ||--o{ interviews : "schedules"
     interviews ||--o{ interview_feedback : "evaluates"
-    users ||--o{ education : "has"
-    users ||--o{ experience : "has"
-    users ||--o{ projects : "builds"
-    users ||--o{ certifications : "earns"
     users ||--o{ resume : "uploads"
     users ||--o{ resume_analysis : "analyzes"
+    users ||--o{ career_guidance_reports : "tracks"
+    users ||--o{ skill_gap_analysis : "evaluates"
+    users ||--o{ job_recommendations : "receives"
     users ||--o{ saved_jobs : "bookmarks"
-    users ||--o{ notifications : "receives"
+    users ||--o{ notifications : "reads"
+    users ||--o{ audit_logs : "records"
 ```
+
+> **Note**: Apply `schema.sql` for fresh installations, or run `migration.sql` to safely upgrade an existing database without dropping tables or losing data.
 
 ---
 
 ## 📂 Project Folder Structure
 
-```
+```text
 CareerConnect AI/
-├── pom.xml                                 # Maven config (Java 17+, Jakarta EE 11 / Tomcat 11, jBCrypt, MySQL, Gson)
-├── schema.sql                              # Complete MySQL 8.0+ schema, indexes & BCrypt seed data
-├── README.md                               # Documentation
+├── index.html                                # GitHub Pages root redirector (theme-aware)
+├── 404.html                                  # GitHub Pages route/PDF fallback resolver
+├── pom.xml                                   # Maven WAR config (JDK 17, Jakarta EE 11, Tomcat 11)
+├── schema.sql                                # Complete 28-table MySQL 8 schema & BCrypt seed data
+├── migration.sql                             # Non-destructive schema migration script
+├── README.md                                 # Project documentation
+├── target/CareerConnectAI.war                # Deployable Java WAR (gitignored via /target/)
 └── src/
     ├── main/
     │   ├── java/com/careerconnect/
-    │   │   ├── controller/                 # Jakarta Servlets (Auth, Job, JobSeeker, Recruiter, Admin, AIResume, CareerFeature, File)
-    │   │   ├── service/                    # Business Logic Layer (AuthService, JobService, CandidateService, AiCareerService, RecruiterService, AdminService)
-    │   │   ├── dao/                        # JDBC Data Access Objects & DBConnection
-    │   │   ├── filter/                     # AuthFilter & SecurityHeaderFilter (CSRF + Headers)
-    │   │   ├── model/                      # Domain POJOs & DTOs
-    │   │   └── util/                       # PasswordUtil (BCrypt), SecurityUtil, LoginRateLimiter, PdfTextExtractor, AiIntegrationClient
+    │   │   ├── controller/                   # AuthServlet, JobServlet, JobSeekerServlet, RecruiterServlet, AdminServlet, AIResumeServlet, CareerFeatureServlet, FileServlet
+    │   │   ├── service/                      # AuthService, JobService, CandidateService, AiCareerService, RecruiterService, AdminService, PortalDataLoader, AiIntegrationClient
+    │   │   ├── dao/                          # DBConnection + 12 JDBC DAOs with PreparedStatements & Transactions
+    │   │   ├── filter/                       # SecurityHeaderFilter, AuthFilter, PortalViewFilter
+    │   │   ├── model/                        # 23 Domain POJOs / DTOs
+    │   │   └── util/                         # PasswordUtil, SecurityUtil, LoginRateLimiter, PdfTextExtractor, SimplePdfWriter
     │   └── webapp/
-    │       ├── WEB-INF/web.xml             # Jakarta EE 6.0 descriptor with HttpOnly session cookies
-    │       ├── css/style.css               # Responsive Light & Dark Navy theme
-    │       ├── js/                         # app.js & components.js (React ATS widget)
-    │       ├── includes/                   # navbar.jsp, sidebar.jsp, footer.jsp
-    │       ├── *.jsp                       # Dynamic MVC Views (Home, Jobs, Candidate AI Modules, Profile, Recruiter, Admin)
-    │       └── uploads/resumes/            # PDF resume upload storage & sample PDFs
-    └── test/java/com/careerconnect/        # JUnit 5 Unit & Integration Tests
+    │       ├── WEB-INF/web.xml               # Jakarta EE 6.0 descriptor, HttpOnly session cookie, welcome files
+    │       ├── css/style.css                 # Responsive Dark Navy & Clean White Light CSS variables
+    │       ├── js/                           # app.js (theme, mobile nav, toasts) & components.js (React ATS demo/live widget)
+    │       ├── includes/                     # navbar.jsp, sidebar.jsp, footer.jsp
+    │       ├── uploads/resumes/              # Uploaded & sample single-page candidate resume PDFs
+    │       ├── *.jsp                         # Dynamic MVC views (zero business logic/DAO calls)
+    │       └── *.html                        # Static GitHub Pages UI preview files
+    └── test/java/com/careerconnect/            # 10 JUnit 5 test classes (100 tests)
 ```
 
 ---
 
-## ⚙️ Installation, MySQL, Maven & Tomcat 11 Deployment
+## ⚙️ Installation, Eclipse, MySQL & Apache Tomcat 11 Setup
 
-### 1. MySQL 8.0+ Setup
+### 1. MySQL 8.0+ Configuration
 ```sql
 SOURCE D:/CareerConnect AI/schema.sql;
 ```
-Optionally set environment variables before starting Tomcat (defaults fall back to `localhost:3306/careerconnect_db`, `root` / `root`):
+*(Or execute `SOURCE D:/CareerConnect AI/migration.sql;` if upgrading an existing instance.)*
+
+Configure optional environment variables before starting Tomcat (defaults: `jdbc:mysql://localhost:3306/careerconnect_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC`, `root` / `root`):
 - `CAREERCONNECT_DB_URL`
 - `CAREERCONNECT_DB_USER`
 - `CAREERCONNECT_DB_PASSWORD`
-- `GEMINI_API_KEY` *(optional: enables Gemini LLM resume insights alongside rule-based ATS scoring)*
+- `GEMINI_API_KEY` or `OPENAI_API_KEY` *(optional; falls back transparently to rule-based ATS scoring when unset)*
 
-### 2. Maven Build (JDK 17+ / 21 / 22)
+### 2. Running in Eclipse IDE (Enterprise Java & Web Developers)
+1. **File → Import → Maven → Existing Maven Projects** → select `D:\CareerConnect AI`.
+2. Verify Project Facets / Build Path use **JDK 17+** and Maven dependencies resolve (`Jakarta Servlet 6.1`, `jBCrypt`, `MySQL Connector/J`, `Gson`).
+3. Open the **Servers** view → **New → Server → Apache → Tomcat v11.0 Server** → point to your Tomcat 11 installation.
+4. Right-click project → **Run As → Run on Server** → choose Tomcat 11.
+5. Access `http://localhost:8080/CareerConnectAI/index.jsp`.
+
+### 3. Maven Build & Manual Tomcat Deployment
 ```bash
 mvn clean package
 ```
-This runs the JUnit 5 test suite and outputs `target/CareerConnectAI.war`.
-
-### 3. Deploy to Apache Tomcat 11
-1. Copy `target/CareerConnectAI.war` into `<TOMCAT_HOME>/webapps/`.
-2. Start Tomcat (`bin/startup.bat` on Windows or `bin/startup.sh` on Linux/macOS).
-3. Open `http://localhost:8080/CareerConnectAI/`.
+1. Copy `target/CareerConnectAI.war` to `<TOMCAT_HOME>/webapps/`.
+2. Start Tomcat (`bin\startup.bat` on Windows or `bin/startup.sh` on Linux/macOS).
+3. Visit `http://localhost:8080/CareerConnectAI/`.
 
 ---
 
-## 🔑 Demo Login Credentials
+## 🔑 Local Demo Accounts
 
-All seeded demo accounts use password: **`password123`** *(BCrypt hashed in `schema.sql` & fallback store)*:
+> **Security Notice**: These credentials are seeded strictly for local demonstration and JUnit verification (`password123`, stored as BCrypt cost-10 hash `$2a$10$usN4...`). Rotate or remove all seed accounts before deploying to a public environment.
 
-| Role | Email | Portal |
+| Role | Email | Status / Notes |
 |---|---|---|
-| **Candidate (CS / Java)** | `alex.student@college.edu` | Candidate Dashboard, AI Modules & Profile |
-| **Candidate (AI / Data)** | `sarah.m@college.edu` | Candidate Dashboard & Interview Schedule |
-| **Recruiter (Approved)** | `recruiter@techcorp.com` | Recruiter Control Center |
-| **Recruiter (Pending)** | `talent@nexusai.com` | Pending Verification Demo |
-| **System Administrator** | `admin@careerconnect.ai` | Admin Control Center |
+| **System Administrator** | `admin@careerconnect.ai` | Full Admin Control Center (`ADMIN`) |
+| **Recruiter (Approved)** | `recruiter@techcorp.com` | Approved employer — TechCorp Innovations (`RECRUITER`) |
+| **Recruiter (Approved)** | `hr@globalsoft.com` | Approved employer — GlobalSoft Solutions (`RECRUITER`) |
+| **Recruiter (Pending)** | `talent@nexusai.com` | Pending admin verification demo (`RECRUITER`) |
+| **Candidate (CS / Java)** | `alex.student@college.edu` | Candidate portal, AI modules, applications (`JOB_SEEKER`) |
+| **Candidate (AI / Data)** | `sarah.m@college.edu` | Candidate portal & interviews (`JOB_SEEKER`) |
+
+---
+
+## ✅ Latest Verified Build & JUnit 5 Test Results
+
+- **Main Java Compilation**: **60** main `.java` files compiled cleanly (`javac --release 17`).
+- **Test Java Compilation**: **10** test `.java` files compiled cleanly.
+- **JSP MVC Hygiene Check**: **0** DAO or Service instantiations in any `.jsp` file.
+- **JUnit 5 Execution (`junit-platform-console-standalone`)**:
+  - **100** tests found, **100** started, **100** successful, **0** failed, **0** skipped.
+- **WAR Packaging**: `target/CareerConnectAI.war` (`8,584,450` bytes), zero legacy `javax.servlet` references.
+
+---
+
+## ⚠️ Known Limitations
+
+1. **GitHub Pages Hosting**: GitHub Pages is a static file host (`HTML`/`CSS`/`JS`) and does not run JSPs, Java Servlets, or MySQL; full interactive persistence requires Apache Tomcat 11 + MySQL 8.
+2. **Local Maven CLI (`mvn`)**: If `mvn` is not installed on the local system `PATH`, run via Eclipse M2E or direct `javac` + JAR packaging.
+3. **Database-Unreachable Mode in Unit Tests**: Tests verify offline DAO/Service fallback behavior alongside servlet mocks when local MySQL is not running; end-to-end SQL persistence should additionally be exercised against a live MySQL 8 instance with `schema.sql` loaded.

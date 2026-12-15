@@ -1,17 +1,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.model.User, com.careerconnect.service.CandidateService, com.careerconnect.util.SecurityUtil"%>
+<%@ page import="com.careerconnect.model.User, com.careerconnect.util.SecurityUtil"%>
 <%
     User currentUser = (User) session.getAttribute("user");
     String ctx = request.getContextPath();
     String uri = request.getRequestURI();
-    int unreadNotifs = 0;
-    if (currentUser != null && "JOB_SEEKER".equals(currentUser.getRole())) {
-        try {
-            unreadNotifs = new CandidateService().getUnreadNotificationCount(currentUser.getId());
-        } catch (Exception ignored) {}
-    }
+    String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
+    Integer unreadObj = (Integer) request.getAttribute("unreadNotifs");
+    int unreadNotifs = (unreadObj != null) ? unreadObj : 0;
+    boolean isFeaturedView = "true".equalsIgnoreCase(request.getParameter("featured"));
 %>
 <meta name="ctx" content="<%= ctx %>">
+<meta name="csrf-token" content="<%= SecurityUtil.h(csrfToken) %>">
 <nav class="navbar">
   <div class="container nav-container">
     <a href="<%= ctx %>/index.jsp" class="logo">
@@ -24,8 +23,8 @@
 
     <ul id="primaryNavLinks" class="nav-links">
       <li><a href="<%= ctx %>/index.jsp" class="nav-link <%= uri.endsWith("/index.jsp") || uri.equals(ctx + "/") ? "active" : "" %>">Home</a></li>
-      <li><a href="<%= ctx %>/jobs/browse" class="nav-link <%= uri.contains("jobs") ? "active" : "" %>">Browse Jobs</a></li>
-      <li><a href="<%= ctx %>/jobs/browse?featured=true" class="nav-link">Featured Jobs</a></li>
+      <li><a href="<%= ctx %>/jobs/browse" class="nav-link <%= uri.contains("jobs") && !isFeaturedView ? "active" : "" %>">Browse Jobs</a></li>
+      <li><a href="<%= ctx %>/jobs/browse?featured=true" class="nav-link <%= uri.contains("jobs") && isFeaturedView ? "active" : "" %>">Featured Jobs</a></li>
       <% if (currentUser != null) { %>
         <% if ("ADMIN".equals(currentUser.getRole())) { %>
           <li><a href="<%= ctx %>/admin-dashboard.jsp" class="nav-link <%= uri.contains("admin-dashboard") ? "active" : "" %>">Admin Center</a></li>
@@ -62,7 +61,10 @@
           </div>
           <span style="max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= SecurityUtil.h(currentUser.getName()) %></span>
         </a>
-        <a href="<%= ctx %>/auth/logout" class="btn btn-outline btn-sm">Logout</a>
+        <form action="<%= ctx %>/auth/logout" method="POST" style="display: inline; margin: 0;">
+          <input type="hidden" name="csrfToken" value="<%= SecurityUtil.h(csrfToken) %>">
+          <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+        </form>
       <% } %>
 
       <button type="button" class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Toggle Menu">☰</button>

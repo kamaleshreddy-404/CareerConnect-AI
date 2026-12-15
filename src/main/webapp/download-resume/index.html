@@ -4,14 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CareerConnect AI - Candidate Resume PDF</title>
+  <script>
+    (function() {
+      var theme = localStorage.getItem('careerconnect_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0f19; color: #f8fafc; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    .header-bar { background: #151c2c; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    :root { --bg: #0b1020; --surface: #171f31; --text: #f8fafc; --border: #26324d; }
+    html[data-theme="light"] { --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --border: #e2e8f0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .header-bar { background: var(--surface); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
     .title-group { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
     .action-btns { display: flex; gap: 10px; }
     .btn { padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary { background: #2563eb; color: #fff; }
-    .btn-outline { background: transparent; border: 1px solid #475569; color: #cbd5e1; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     iframe { flex: 1; width: 100%; border: none; background: #fff; }
   </style>
   <script>

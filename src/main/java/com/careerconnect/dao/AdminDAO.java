@@ -299,6 +299,81 @@ public class AdminDAO {
         return false;
     }
 
+    public List<AuditLog> getAuditLogsByActionPrefix(String prefix, int limit) {
+        List<AuditLog> list = new ArrayList<>();
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "SELECT a.*, u.name as user_name FROM audit_logs a LEFT JOIN users u ON a.user_id = u.id WHERE a.action LIKE ? ORDER BY a.created_at DESC LIMIT ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, prefix + "%");
+                ps.setInt(2, limit);
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) {
+                    AuditLog log = new AuditLog();
+                    log.setId(rs.getInt("id"));
+                    int uid = rs.getInt("user_id");
+                    log.setUserId(rs.wasNull() ? null : uid);
+                    log.setUserName(rs.getString("user_name"));
+                    log.setAction(rs.getString("action"));
+                    log.setEntityType(rs.getString("entity_type"));
+                    int eid = rs.getInt("entity_id");
+                    log.setEntityId(rs.wasNull() ? null : eid);
+                    log.setDetails(rs.getString("details"));
+                    log.setIpAddress(rs.getString("ip_address"));
+                    log.setCreatedAt(rs.getTimestamp("created_at"));
+                    list.add(log);
+                }
+                return list;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return list;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (AuditLog log : mockAuditLogs) {
+            if (log.getAction() != null && log.getAction().startsWith(prefix)) {
+                list.add(log);
+                if (list.size() >= limit) break;
+            }
+        }
+        return list;
+    }
+
+    public ContactMessage getContactMessageById(int id) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM contact_messages WHERE id = ?")) {
+                ps.setInt(1, id);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) {
+                    ContactMessage m = new ContactMessage();
+                    m.setId(rs.getInt("id"));
+                    int uid = rs.getInt("user_id");
+                    m.setUserId(rs.wasNull() ? null : uid);
+                    m.setName(rs.getString("name"));
+                    m.setEmail(rs.getString("email"));
+                    m.setSubject(rs.getString("subject"));
+                    m.setMessage(rs.getString("message"));
+                    m.setStatus(rs.getString("status"));
+                    m.setAdminReply(rs.getString("admin_reply"));
+                    m.setCreatedAt(rs.getTimestamp("created_at"));
+                    return m;
+                }
+                return null;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return null;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (ContactMessage m : mockMessages) {
+            if (m.getId() == id) return m;
+        }
+        return null;
+    }
+
     public Map<String, String> getSystemSettings() {
         Map<String, String> settings = new LinkedHashMap<>();
         Connection conn = DBConnection.getConnection();
@@ -308,9 +383,10 @@ public class AdminDAO {
                 while (rs.next()) {
                     settings.put(rs.getString("setting_key"), rs.getString("setting_value"));
                 }
-                if (!settings.isEmpty()) return settings;
+                return settings;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return new LinkedHashMap<>(mockSettings);
             } finally {
                 DBConnection.closeConnection(conn);
             }

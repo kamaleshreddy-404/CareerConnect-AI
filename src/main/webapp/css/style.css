@@ -41,8 +41,8 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-main: #0b0f19;
-  --bg-card: #151c2c;
+  --bg-main: #0b1020;
+  --bg-card: #171f31;
   --bg-subtle: #1e293b;
   --border-color: #334155;
   --primary-light: rgba(37, 99, 235, 0.18);
@@ -97,6 +97,53 @@ a:hover {
 }
 
 /* Layout Utilities */
+.text-muted {
+  color: var(--text-muted);
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap .form-control {
+  padding-right: 44px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
+.faq-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.faq-item p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 .container {
   max-width: 1240px;
   margin: 0 auto;
@@ -623,7 +670,12 @@ select optgroup,
 
 .tag-warning {
   background-color: rgba(245, 158, 11, 0.14);
-  color: #d97706;
+  color: #b45309;
+}
+
+[data-theme="dark"] .tag-warning {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
 }
 
 .job-card-footer {
@@ -776,8 +828,12 @@ select optgroup,
 }
 
 .alert-danger { background: rgba(239, 68, 68, 0.12); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25); }
-.alert-warning { background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.25); }
+.alert-warning { background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.25); }
 .alert-success { background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); }
+
+[data-theme="dark"] .alert-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+[data-theme="dark"] .alert-warning { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); }
+[data-theme="dark"] .alert-success { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); }
 
 .empty-state {
   text-align: center;
@@ -976,7 +1032,15 @@ table.data-table td {
 }
 
 @media print {
+  :root, [data-theme="dark"] {
+    --bg-main: #ffffff !important;
+    --bg-card: #ffffff !important;
+    --bg-subtle: #f8fafc !important;
+    --border-color: #cbd5e1 !important;
+    --text-main: #0f172a !important;
+    --text-muted: #475569 !important;
+  }
   .navbar, .sidebar, .footer, .no-print { display: none !important; }
   .dashboard-layout { grid-template-columns: 1fr; padding: 0; }
-  body { background: #fff; color: #000; }
+  html, body { background: #fff !important; color: #000 !important; }
 }

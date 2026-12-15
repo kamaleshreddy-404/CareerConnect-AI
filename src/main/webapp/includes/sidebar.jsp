@@ -47,7 +47,10 @@
       <li class="sidebar-item"><a href="<%= ctx %>/profile.jsp" class="sidebar-link <%= uri.contains("profile") ? "active" : "" %>">👤 Profile & Resume</a></li>
     <% } %>
     <li class="sidebar-item" style="margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 14px;">
-      <a href="<%= ctx %>/auth/logout" class="sidebar-link" style="color: var(--danger);">🚪 Sign Out</a>
+      <form action="<%= ctx %>/auth/logout" method="POST" style="margin: 0;">
+        <input type="hidden" name="csrfToken" value="<%= SecurityUtil.h(SecurityUtil.getOrCreateCsrfToken(session)) %>">
+        <button type="submit" class="sidebar-link" style="color: var(--danger); background: none; border: none; width: 100%; text-align: left; cursor: pointer;">🚪 Sign Out</button>
+      </form>
     </li>
   </ul>
 </div>

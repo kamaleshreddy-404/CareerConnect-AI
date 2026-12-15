@@ -2,8 +2,12 @@ package com.careerconnect.controller;
 
 import com.careerconnect.model.Category;
 import com.careerconnect.model.Job;
+import com.careerconnect.model.Recruiter;
 import com.careerconnect.model.User;
+import com.careerconnect.service.AuthService;
 import com.careerconnect.service.JobService;
+import com.careerconnect.service.PortalDataLoader;
+import com.careerconnect.util.SecurityUtil;
 import com.google.gson.Gson;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -20,6 +24,7 @@ public class JobServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private final JobService jobService = new JobService();
+    private final AuthService authService = new AuthService();
     private final Gson gson = new Gson();
 
     @Override
@@ -90,6 +95,8 @@ public class JobServlet extends HttpServlet {
         request.setAttribute("paramLocation", location);
         request.setAttribute("paramType", jobType);
         request.setAttribute("paramFeatured", featuredOnly);
+        PortalDataLoader.populateJobs(request);
+        PortalDataLoader.populateNavbar(request);
 
         request.getRequestDispatcher("/jobs.jsp").forward(request, response);
     }
@@ -139,7 +146,19 @@ public class JobServlet extends HttpServlet {
         }
 
         request.setAttribute("job", job);
+        PortalDataLoader.populateJobDetail(request);
+        PortalDataLoader.populateNavbar(request);
         request.getRequestDispatcher("/job-detail.jsp").forward(request, response);
+    }
+
+    private Recruiter resolveVerifiedRecruiter(HttpSession session, User user) {
+        Recruiter rec = authService.getRecruiterProfile(user.getId());
+        if (rec != null) {
+            session.setAttribute("recruiterId", rec.getId());
+            session.setAttribute("companyId", rec.getCompanyId());
+            session.setAttribute("recruiterStatus", rec.getStatus());
+        }
+        return rec;
     }
 
     private void handleCreateJob(HttpServletRequest request, HttpServletResponse response)
@@ -152,42 +171,44 @@ public class JobServlet extends HttpServlet {
             return;
         }
 
-        String title = request.getParameter("title");
-        int categoryId = Integer.parseInt(request.getParameter("categoryId"));
-        String description = request.getParameter("description");
-        String requirements = request.getParameter("requirements");
-        String location = request.getParameter("location");
-        String jobType = request.getParameter("jobType");
-        String salaryRange = request.getParameter("salaryRange");
-        String experienceLevel = request.getParameter("experienceLevel");
-        String skillsCsv = request.getParameter("skillsCsv");
+        Recruiter rec = resolveVerifiedRecruiter(session, user);
+        if (rec == null || !"APPROVED".equalsIgnoreCase(rec.getStatus())) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=recruiter_unapproved");
+            return;
+        }
+
+        String title = SecurityUtil.nonNull(request.getParameter("title"));
+        int categoryId = SecurityUtil.parsePositiveInt(request.getParameter("categoryId"), 1);
+        String description = SecurityUtil.nonNull(request.getParameter("description"));
+        String requirements = SecurityUtil.nonNull(request.getParameter("requirements"));
+        String location = SecurityUtil.nonNull(request.getParameter("location"));
+        String jobType = SecurityUtil.nonNull(request.getParameter("jobType"));
+        String salaryRange = SecurityUtil.nonNull(request.getParameter("salaryRange"));
+        String experienceLevel = SecurityUtil.nonNull(request.getParameter("experienceLevel"));
+        String skillsCsv = SecurityUtil.nonNull(request.getParameter("skillsCsv"));
+        String deadline = SecurityUtil.nonNull(request.getParameter("deadline"));
         boolean featured = "on".equalsIgnoreCase(request.getParameter("featured")) || "true".equalsIgnoreCase(request.getParameter("featured"));
 
-        Integer companyId = (Integer) session.getAttribute("companyId");
-        Integer recruiterId = (Integer) session.getAttribute("recruiterId");
-        if (companyId == null) companyId = 1;
-        if (recruiterId == null) recruiterId = 1;
-
         Job job = new Job();
-        job.setCompanyId(companyId);
-        job.setRecruiterId(recruiterId);
+        job.setCompanyId(rec.getCompanyId());
+        job.setRecruiterId(rec.getId());
         job.setCategoryId(categoryId);
         job.setTitle(title);
         job.setDescription(description);
         job.setRequirements(requirements);
         job.setLocation(location);
-        job.setJobType(jobType);
+        job.setJobType(jobType.isEmpty() ? "FULL_TIME" : jobType);
         job.setSalaryRange(salaryRange);
         job.setExperienceLevel(experienceLevel);
         job.setSkillsCsv(skillsCsv);
+        job.setDeadline(deadline);
         job.setFeatured(featured);
         job.setStatus("ACTIVE");
 
         if (jobService.createJob(job)) {
             response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_posted");
         } else {
-            request.setAttribute("error", "Failed to create job posting.");
-            request.getRequestDispatcher("/recruiter-dashboard.jsp").forward(request, response);
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=error");
         }
     }
 
@@ -200,24 +221,27 @@ public class JobServlet extends HttpServlet {
             return;
         }
 
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
-        Job job = jobService.getJobById(jobId);
-        if (job != null) {
-            job.setTitle(request.getParameter("title"));
-            String catStr = request.getParameter("categoryId");
-            if (catStr != null && !catStr.isEmpty()) {
-                job.setCategoryId(Integer.parseInt(catStr));
-            }
-            job.setDescription(request.getParameter("description"));
-            job.setRequirements(request.getParameter("requirements"));
-            job.setLocation(request.getParameter("location"));
-            job.setJobType(request.getParameter("jobType"));
-            job.setSalaryRange(request.getParameter("salaryRange"));
-            job.setExperienceLevel(request.getParameter("experienceLevel"));
-            job.setSkillsCsv(request.getParameter("skillsCsv"));
-            job.setFeatured("on".equalsIgnoreCase(request.getParameter("featured")) || "true".equalsIgnoreCase(request.getParameter("featured")));
-            jobService.updateJob(job);
+        Recruiter rec = resolveVerifiedRecruiter(session, user);
+        int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+        Job job = jobId > 0 ? jobService.getJobById(jobId) : null;
+        if (rec == null || job == null || job.getRecruiterId() != rec.getId()) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action");
+            return;
         }
+
+        job.setTitle(SecurityUtil.nonNull(request.getParameter("title")));
+        int catId = SecurityUtil.parsePositiveInt(request.getParameter("categoryId"), 0);
+        if (catId > 0) job.setCategoryId(catId);
+        job.setDescription(SecurityUtil.nonNull(request.getParameter("description")));
+        job.setRequirements(SecurityUtil.nonNull(request.getParameter("requirements")));
+        job.setLocation(SecurityUtil.nonNull(request.getParameter("location")));
+        job.setJobType(SecurityUtil.nonNull(request.getParameter("jobType")));
+        job.setSalaryRange(SecurityUtil.nonNull(request.getParameter("salaryRange")));
+        job.setExperienceLevel(SecurityUtil.nonNull(request.getParameter("experienceLevel")));
+        job.setSkillsCsv(SecurityUtil.nonNull(request.getParameter("skillsCsv")));
+        job.setDeadline(SecurityUtil.nonNull(request.getParameter("deadline")));
+        job.setFeatured("on".equalsIgnoreCase(request.getParameter("featured")) || "true".equalsIgnoreCase(request.getParameter("featured")));
+        jobService.updateJob(job);
 
         response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_updated");
     }
@@ -231,7 +255,14 @@ public class JobServlet extends HttpServlet {
             return;
         }
 
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
+        Recruiter rec = resolveVerifiedRecruiter(session, user);
+        int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+        Job job = jobId > 0 ? jobService.getJobById(jobId) : null;
+        if (rec == null || !"APPROVED".equalsIgnoreCase(rec.getStatus()) || job == null || job.getRecruiterId() != rec.getId()) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action");
+            return;
+        }
+
         String status = request.getParameter("status");
         if ("ACTIVE".equals(status) || "CLOSED".equals(status)) {
             jobService.updateJobStatus(jobId, status);
@@ -248,7 +279,14 @@ public class JobServlet extends HttpServlet {
             return;
         }
 
-        int jobId = Integer.parseInt(request.getParameter("jobId"));
+        Recruiter rec = resolveVerifiedRecruiter(session, user);
+        int jobId = SecurityUtil.parsePositiveInt(request.getParameter("jobId"), 0);
+        Job job = jobId > 0 ? jobService.getJobById(jobId) : null;
+        if (rec == null || job == null || job.getRecruiterId() != rec.getId()) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action");
+            return;
+        }
+
         jobService.deleteJob(jobId);
         response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=job_deleted");
     }

@@ -113,8 +113,10 @@ public class ApplicationDAO {
                 ps.setInt(1, id);
                 ResultSet rs = ps.executeQuery();
                 if (rs.next()) return mapApplication(rs);
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -243,6 +245,25 @@ public class ApplicationDAO {
         return false;
     }
 
+    public boolean withdrawApplication(int applicationId, int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "DELETE FROM applications WHERE id = ? AND user_id = ? AND status IN ('APPLIED', 'UNDER_REVIEW', 'SHORTLISTED')";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, applicationId);
+                ps.setInt(2, userId);
+                return ps.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        return mockApps.removeIf(a -> a.getId() == applicationId && a.getUserId() == userId
+                && ("APPLIED".equals(a.getStatus()) || "UNDER_REVIEW".equals(a.getStatus()) || "SHORTLISTED".equals(a.getStatus())));
+    }
+
     public boolean isRecruiterAuthorizedForResume(int recruiterId, String resumeFileName) {
         if (resumeFileName == null || resumeFileName.trim().isEmpty()) return false;
         Connection conn = DBConnection.getConnection();
@@ -252,15 +273,20 @@ public class ApplicationDAO {
                 ps.setInt(1, recruiterId);
                 ps.setString(2, resumeFileName);
                 ResultSet rs = ps.executeQuery();
-                if (rs.next()) return rs.getInt(1) > 0;
+                return rs.next() && rs.getInt(1) > 0;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
         }
+        JobDAO jobDAO = new JobDAO();
         for (Application a : mockApps) {
-            if (resumeFileName.equals(a.getResumePath())) return true;
+            if (resumeFileName.equals(a.getResumePath())) {
+                com.careerconnect.model.Job j = jobDAO.getJobById(a.getJobId());
+                if (j != null && j.getRecruiterId() == recruiterId) return true;
+            }
         }
         return false;
     }

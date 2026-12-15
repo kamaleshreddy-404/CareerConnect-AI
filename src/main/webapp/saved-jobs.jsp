@@ -1,12 +1,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.CandidateService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User user = (User) session.getAttribute("user");
     if (user == null) { response.sendRedirect(ctx + "/login.jsp"); return; }
 
-    CandidateService candService = new CandidateService();
-    List<SavedJob> savedJobs = candService.getSavedJobs(user.getId());
+    @SuppressWarnings("unchecked")
+    List<SavedJob> savedJobs = (List<SavedJob>) request.getAttribute("savedJobs");
+    if (savedJobs == null) savedJobs = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    Set<Integer> appliedJobIds = (Set<Integer>) request.getAttribute("appliedJobIds");
+    if (appliedJobIds == null) appliedJobIds = Collections.emptySet();
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
@@ -38,7 +42,8 @@
           <div class="grid grid-2">
             <% for (SavedJob sj : savedJobs) {
                 Job j = sj.getJob();
-                boolean applied = candService.hasApplied(user.getId(), j.getId());
+                if (j == null) continue;
+                boolean applied = appliedJobIds.contains(j.getId());
             %>
               <div class="card job-card">
                 <div>
@@ -56,7 +61,7 @@
                   </div>
                 </div>
                 <div class="job-card-footer">
-                  <form action="<%= ctx %>/seeker/unsave-job" method="POST" style="display: inline;">
+                  <form action="<%= ctx %>/seeker/unsave-job" method="POST" style="display: inline;" onsubmit="return confirm('Remove this job from Saved Jobs?');">
                     <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                     <input type="hidden" name="jobId" value="<%= j.getId() %>">
                     <input type="hidden" name="redirect" value="<%= ctx %>/saved-jobs.jsp?msg=job_unsaved">

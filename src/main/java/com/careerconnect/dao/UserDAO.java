@@ -79,6 +79,13 @@ public class UserDAO {
         exp4.setDescription("Developed REST APIs using Java Servlets, React, and MySQL.");
         mockExperiences.add(exp4);
 
+        Experience exp5 = new Experience();
+        exp5.setId(2); exp5.setUserId(5); exp5.setTitle("Data Analytics Intern");
+        exp5.setCompanyName("InsightMetrics"); exp5.setLocation("Pune, India");
+        exp5.setStartDate("2025-05"); exp5.setEndDate("2025-08");
+        exp5.setDescription("Built automated Python & SQL ETL pipelines and interactive Tableau dashboards.");
+        mockExperiences.add(exp5);
+
         Project p1 = new Project();
         p1.setId(1); p1.setUserId(4); p1.setTitle("CareerConnect AI Portal");
         p1.setDescription("Full-stack Java MVC recruitment platform with AI ATS matching and MySQL persistence.");
@@ -87,11 +94,39 @@ public class UserDAO {
         p1.setStartDate("2025-09"); p1.setEndDate("2026-02");
         mockProjects.add(p1);
 
+        Project p2 = new Project();
+        p2.setId(2); p2.setUserId(4); p2.setTitle("Distributed Task Queue Engine");
+        p2.setDescription("Thread-safe job scheduler in Core Java with priority queues and retry policies.");
+        p2.setTechStack("Java, Concurrency, JUnit 5, Maven");
+        p2.setGithubUrl("https://github.com/alexjohnson-dev/task-queue");
+        p2.setStartDate("2025-01"); p2.setEndDate("2025-04");
+        mockProjects.add(p2);
+
+        Project p3 = new Project();
+        p3.setId(3); p3.setUserId(5); p3.setTitle("Customer Churn Predictor");
+        p3.setDescription("ML pipeline predicting SaaS retention with 91% ROC-AUC using scikit-learn.");
+        p3.setTechStack("Python, Scikit-Learn, Pandas, SQL");
+        p3.setGithubUrl("https://github.com/sarahmiller-ai/churn-ml");
+        p3.setStartDate("2025-06"); p3.setEndDate("2025-10");
+        mockProjects.add(p3);
+
         Certification c1 = new Certification();
         c1.setId(1); c1.setUserId(4); c1.setName("Oracle Certified Associate, Java SE Programmer");
         c1.setIssuingOrg("Oracle"); c1.setIssueDate("2025-03"); c1.setExpiryDate("No Expiry");
         c1.setCredentialId("OCA-994821");
         mockCertifications.add(c1);
+
+        Certification c2 = new Certification();
+        c2.setId(2); c2.setUserId(4); c2.setName("AWS Certified Cloud Practitioner");
+        c2.setIssuingOrg("Amazon Web Services"); c2.setIssueDate("2025-11"); c2.setExpiryDate("2028-11");
+        c2.setCredentialId("AWS-CP-4421");
+        mockCertifications.add(c2);
+
+        Certification c3 = new Certification();
+        c3.setId(3); c3.setUserId(5); c3.setName("Deep Learning Specialization");
+        c3.setIssuingOrg("DeepLearning.AI"); c3.setIssueDate("2025-07"); c3.setExpiryDate("No Expiry");
+        c3.setCredentialId("DL-AI-7712");
+        mockCertifications.add(c3);
 
         mockUserSkills.put(4, new ArrayList<>(Arrays.asList("Java", "React", "MySQL", "HTML/CSS/JS", "Servlets & JSP", "Git")));
         mockUserSkills.put(5, new ArrayList<>(Arrays.asList("Python", "Machine Learning", "Data Analysis", "MySQL", "Tableau")));
@@ -110,16 +145,27 @@ public class UserDAO {
                     if (!u.isActive()) {
                         return null;
                     }
+                    if (u.getLockedUntil() != null && u.getLockedUntil().after(new Timestamp(System.currentTimeMillis()))) {
+                        return null;
+                    }
                     if (PasswordUtil.verifyPassword(password, u.getPassword())) {
                         if (PasswordUtil.needsRehash(u.getPassword())) {
                             upgradePasswordHash(u.getId(), PasswordUtil.hashPassword(password));
                         }
+                        if (u.getFailedLoginAttempts() > 0 || u.getLockedUntil() != null) {
+                            clearLoginLock(conn, u.getId());
+                            u.setFailedLoginAttempts(0);
+                            u.setLockedUntil(null);
+                        }
                         return u;
                     }
+                    recordFailedDbLogin(conn, u.getId(), u.getFailedLoginAttempts() + 1);
                     return null;
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -128,11 +174,30 @@ public class UserDAO {
         // Mock Fallback
         for (User u : mockUsers) {
             if (u.getEmail().equalsIgnoreCase(email.trim()) && u.isActive()
+                    && (u.getLockedUntil() == null || !u.getLockedUntil().after(new Timestamp(System.currentTimeMillis())))
                     && PasswordUtil.verifyPassword(password, u.getPassword())) {
                 return u;
             }
         }
         return null;
+    }
+
+    private void recordFailedDbLogin(Connection conn, int userId, int attempts) {
+        String sql = attempts >= 5
+                ? "UPDATE users SET failed_login_attempts = ?, locked_until = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE id = ?"
+                : "UPDATE users SET failed_login_attempts = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, attempts);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException ignored) {}
+    }
+
+    private void clearLoginLock(Connection conn, int userId) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?")) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException ignored) {}
     }
 
     private void upgradePasswordHash(int userId, String newHash) {
@@ -207,8 +272,10 @@ public class UserDAO {
                 if (rs.next()) {
                     return mapUser(rs);
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -231,8 +298,10 @@ public class UserDAO {
                 if (rs.next()) {
                     return mapUser(rs);
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -349,29 +418,36 @@ public class UserDAO {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             String selectSql = "SELECT id, user_id, expires_at, used FROM password_reset_tokens WHERE token_hash = ?";
-            try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
-                ps.setString(1, tokenHash);
-                ResultSet rs = ps.executeQuery();
-                if (rs.next()) {
-                    boolean used = rs.getBoolean("used");
-                    Timestamp expiresAt = rs.getTimestamp("expires_at");
-                    int tokenId = rs.getInt("id");
-                    int userId = rs.getInt("user_id");
-                    if (!used && expiresAt != null && expiresAt.after(new Timestamp(System.currentTimeMillis()))) {
-                        try (PreparedStatement updUser = conn.prepareStatement("UPDATE users SET password = ? WHERE id = ?");
-                             PreparedStatement updTok = conn.prepareStatement("UPDATE password_reset_tokens SET used = TRUE WHERE id = ?")) {
-                            updUser.setString(1, hashedPwd);
-                            updUser.setInt(2, userId);
-                            updUser.executeUpdate();
-                            updTok.setInt(1, tokenId);
-                            updTok.executeUpdate();
-                            return userId;
+            try {
+                conn.setAutoCommit(false);
+                try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
+                    ps.setString(1, tokenHash);
+                    ResultSet rs = ps.executeQuery();
+                    if (rs.next()) {
+                        boolean used = rs.getBoolean("used");
+                        Timestamp expiresAt = rs.getTimestamp("expires_at");
+                        int tokenId = rs.getInt("id");
+                        int userId = rs.getInt("user_id");
+                        if (!used && expiresAt != null && expiresAt.after(new Timestamp(System.currentTimeMillis()))) {
+                            try (PreparedStatement updUser = conn.prepareStatement("UPDATE users SET password = ?, failed_login_attempts = 0, locked_until = NULL WHERE id = ?");
+                                 PreparedStatement updTok = conn.prepareStatement("UPDATE password_reset_tokens SET used = TRUE WHERE id = ?")) {
+                                updUser.setString(1, hashedPwd);
+                                updUser.setInt(2, userId);
+                                updUser.executeUpdate();
+                                updTok.setInt(1, tokenId);
+                                updTok.executeUpdate();
+                                conn.commit();
+                                return userId;
+                            }
                         }
                     }
                 }
+                conn.rollback();
                 return null;
             } catch (SQLException e) {
+                try { if (!conn.getAutoCommit()) conn.rollback(); } catch (SQLException ignored) {}
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -383,6 +459,8 @@ public class UserDAO {
             for (User u : mockUsers) {
                 if (u.getId() == rec.userId) {
                     u.setPassword(hashedPwd);
+                    u.setFailedLoginAttempts(0);
+                    u.setLockedUntil(null);
                     return u.getId();
                 }
             }
@@ -829,6 +907,8 @@ public class UserDAO {
         try { u.setLinkedinUrl(rs.getString("linkedin_url")); } catch (SQLException ignored) {}
         try { u.setGithubUrl(rs.getString("github_url")); } catch (SQLException ignored) {}
         try { u.setActive(rs.getBoolean("is_active")); } catch (SQLException ignored) { u.setActive(true); }
+        try { u.setFailedLoginAttempts(rs.getInt("failed_login_attempts")); } catch (SQLException ignored) {}
+        try { u.setLockedUntil(rs.getTimestamp("locked_until")); } catch (SQLException ignored) {}
         return u;
     }
 }

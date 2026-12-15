@@ -1,50 +1,32 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.JobService, com.careerconnect.service.CandidateService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*, java.net.URLEncoder"%>
 <%
     String ctx = request.getContextPath();
-    JobService jobService = new JobService();
-    CandidateService candidateService = new CandidateService();
-
-    String keyword = request.getParameter("keyword");
-    String categoryStr = request.getParameter("category");
-    String location = request.getParameter("location");
-    String type = request.getParameter("type");
-    boolean featuredOnly = "true".equalsIgnoreCase(request.getParameter("featured")) || Boolean.TRUE.equals(request.getAttribute("paramFeatured"));
-
-    int categoryId = 0;
-    if (request.getAttribute("paramCategory") instanceof Integer) {
-        categoryId = (Integer) request.getAttribute("paramCategory");
-    } else if (categoryStr != null && !categoryStr.trim().isEmpty()) {
-        try { categoryId = Integer.parseInt(categoryStr); } catch (Exception ignored) {}
-    }
-
-    if (keyword == null) keyword = (String) request.getAttribute("paramKeyword");
+    String keyword = (String) request.getAttribute("paramKeyword");
     if (keyword == null) keyword = "";
-    if (location == null) location = (String) request.getAttribute("paramLocation");
+    String location = (String) request.getAttribute("paramLocation");
     if (location == null) location = "";
-    if (type == null) type = (String) request.getAttribute("paramType");
+    String type = (String) request.getAttribute("paramType");
     if (type == null) type = "ALL";
+    Integer catObj = (Integer) request.getAttribute("paramCategory");
+    int categoryId = (catObj != null) ? catObj : 0;
+    boolean featuredOnly = Boolean.TRUE.equals(request.getAttribute("paramFeatured"));
 
     @SuppressWarnings("unchecked")
     List<Job> jobs = (List<Job>) request.getAttribute("jobs");
-    if (jobs == null) {
-        jobs = jobService.searchJobs(keyword, categoryId, location, type, featuredOnly);
-    }
-
     @SuppressWarnings("unchecked")
     List<Category> categories = (List<Category>) request.getAttribute("categories");
-    if (categories == null) {
-        categories = jobService.getAllCategories();
-    }
+    @SuppressWarnings("unchecked")
+    Set<Integer> savedJobIds = (Set<Integer>) request.getAttribute("savedJobIds");
+    if (savedJobIds == null) savedJobIds = Collections.emptySet();
 
     User currentUser = (User) session.getAttribute("user");
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
-    Set<Integer> savedJobIds = new HashSet<>();
-    if (currentUser != null && "JOB_SEEKER".equals(currentUser.getRole())) {
-        for (SavedJob sj : candidateService.getSavedJobs(currentUser.getId())) {
-            savedJobIds.add(sj.getJobId());
-        }
-    }
+    String currentFilterRedirect = ctx + "/jobs/browse?keyword=" + URLEncoder.encode(keyword, "UTF-8")
+            + "&category=" + categoryId
+            + "&location=" + URLEncoder.encode(location, "UTF-8")
+            + "&type=" + URLEncoder.encode(type, "UTF-8")
+            + (featuredOnly ? "&featured=true" : "");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -161,7 +143,7 @@
                       <form action="<%= ctx %>/seeker/<%= isSaved ? "unsave-job" : "save-job" %>" method="POST" style="display: inline;">
                         <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                         <input type="hidden" name="jobId" value="<%= j.getId() %>">
-                        <input type="hidden" name="redirect" value="<%= ctx %>/jobs/browse">
+                        <input type="hidden" name="redirect" value="<%= SecurityUtil.h(currentFilterRedirect) %>">
                         <button type="submit" class="btn btn-outline btn-sm"><%= isSaved ? "🔖 Saved" : "🔖 Save" %></button>
                       </form>
                     <% } %>

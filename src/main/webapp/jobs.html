@@ -93,6 +93,11 @@
             </select>
           </div>
 
+          <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" id="filterFeatured" onchange="applyJobFilters()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+            <label for="filterFeatured" style="font-size: 14px; font-weight: 500; cursor: pointer;">Featured Jobs Only</label>
+          </div>
+
           <button type="submit" class="btn btn-primary" style="width: 100%;">Apply Filters</button>
           <button type="button" onclick="resetFilters()" class="btn btn-outline" style="width: 100%; margin-top: 8px;">Clear Filters</button>
         </form>
@@ -426,25 +431,28 @@
       const cat = document.getElementById('filterCategory').value;
       const loc = document.getElementById('filterLocation').value.toLowerCase().trim();
       const type = document.getElementById('filterType').value;
+      const featuredOnly = document.getElementById('filterFeatured') && document.getElementById('filterFeatured').checked;
 
       const cards = document.querySelectorAll('#jobsGrid .job-card');
       let visibleCount = 0;
 
-      cards.forEach(card => {
+      cards.forEach((card, idx) => {
         const title = (card.getAttribute('data-title') || '').toLowerCase();
         const company = (card.getAttribute('data-company') || '').toLowerCase();
         const category = card.getAttribute('data-category') || '';
         const location = (card.getAttribute('data-location') || '').toLowerCase();
         const jobType = card.getAttribute('data-type') || '';
         const skills = (card.getAttribute('data-skills') || '').toLowerCase();
+        const isFeatured = card.hasAttribute('data-featured') ? card.getAttribute('data-featured') === 'true' : idx < 4;
         const bodyText = card.textContent.toLowerCase();
 
         const matchKw = !kw || title.includes(kw) || company.includes(kw) || location.includes(kw) || skills.includes(kw) || category.toLowerCase().includes(kw) || bodyText.includes(kw);
         const matchCat = cat === 'ALL' || category.toLowerCase() === cat.toLowerCase();
         const matchLoc = !loc || location.includes(loc);
         const matchType = type === 'ALL' || jobType === type;
+        const matchFeatured = !featuredOnly || isFeatured;
 
-        if (matchKw && matchCat && matchLoc && matchType) {
+        if (matchKw && matchCat && matchLoc && matchType && matchFeatured) {
           card.style.display = 'flex';
           visibleCount++;
         } else {
@@ -461,10 +469,29 @@
       document.getElementById('filterCategory').value = 'ALL';
       document.getElementById('filterLocation').value = '';
       document.getElementById('filterType').value = 'ALL';
+      if (document.getElementById('filterFeatured')) document.getElementById('filterFeatured').checked = false;
       applyJobFilters();
     }
 
+    function toggleSaveDemoJob(btn, jobTitle) {
+      const saved = btn.getAttribute('data-saved') === 'true';
+      btn.setAttribute('data-saved', saved ? 'false' : 'true');
+      btn.textContent = saved ? '🔖 Save' : '🔖 Saved';
+      showToast((saved ? 'Removed bookmark: ' : 'Saved in demo preview: ') + jobTitle, 'info');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#jobsGrid .job-card .job-card-footer').forEach(footer => {
+        if (!footer.querySelector('.btn-bookmark-demo')) {
+          const title = footer.closest('.job-card').getAttribute('data-title') || 'Job';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-outline btn-sm btn-bookmark-demo';
+          btn.textContent = '🔖 Save';
+          btn.onclick = () => toggleSaveDemoJob(btn, title);
+          footer.insertBefore(btn, footer.lastElementChild);
+        }
+      });
       const params = new URLSearchParams(window.location.search);
       const kwParam = params.get('keyword');
       const catParam = params.get('category');

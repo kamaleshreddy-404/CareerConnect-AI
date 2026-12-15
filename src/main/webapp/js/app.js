@@ -90,29 +90,48 @@ function initToastFromUrl() {
     'resume_uploaded': 'PDF Resume uploaded, validated & analyzed!',
     'invalid_pdf': 'Please upload a valid PDF document (.pdf magic header required).',
     'pdf_too_large': 'PDF file size exceeds the 5 MB limit.',
+    'empty_resume_input': 'Please upload a valid PDF or paste resume text to analyze.',
     'invalid_url': 'Links must start with http:// or https://',
+    'invalid_date': 'Please enter a valid date/time in the requested format.',
     'status_updated': 'Application workflow status updated & candidate notified.',
+    'application_withdrawn': 'Application withdrawn successfully.',
     'interview_scheduled': 'Interview scheduled & candidate notified!',
     'feedback_saved': 'Interview evaluation feedback recorded.',
     'company_updated': 'Company profile updated.',
     'recruiter_updated': 'Recruiter verification status updated.',
+    'recruiter_unapproved': 'Your recruiter account is pending Admin approval before managing jobs or applicants.',
+    'unauthorized_action': 'You are not authorized to perform this action.',
     'job_flagged': 'Job moderation status updated.',
     'user_updated': 'User account status updated.',
     'category_added': 'Job category added.',
+    'category_updated': 'Job category updated.',
     'category_deleted': 'Job category removed.',
-    'feedback_updated': 'Feedback ticket updated.',
+    'category_in_use': 'Cannot delete category while job postings still reference it.',
+    'feedback_updated': 'Feedback ticket updated & user notified.',
     'feedback_sent': 'Thank you! Your message has been submitted to Admin.',
     'settings_updated': 'System settings saved.',
-    'notifications_read': 'All notifications marked as read.',
+    'notifications_read': 'Notification status updated.',
     'analysis_complete': 'ATS Resume Analysis complete!',
-    'guidance_ready': 'AI Career Guidance roadmap generated!',
-    'skill_gap_ready': 'Skill Gap Analysis report updated!'
+    'guidance_ready': 'AI Career Guidance roadmap generated & saved!',
+    'skill_gap_ready': 'Skill Gap Analysis report updated!',
+    'apply_error': 'Could not submit application (opening may be closed).',
+    'error': 'Unable to process request. Please review inputs.'
   };
 
   if (messages[msg]) {
-    const isErr = msg.startsWith('invalid_') || msg === 'pdf_too_large' || msg === 'already_applied';
+    const isErr = msg.startsWith('invalid_') || msg === 'pdf_too_large' || msg === 'already_applied'
+      || msg === 'empty_resume_input' || msg === 'category_in_use' || msg === 'recruiter_unapproved'
+      || msg === 'unauthorized_action' || msg === 'apply_error' || msg === 'error';
     showToast(messages[msg], isErr ? 'info' : 'success');
   }
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const hidden = input.type === 'password';
+  input.type = hidden ? 'text' : 'password';
+  if (btn) btn.textContent = hidden ? 'Hide' : 'Show';
 }
 
 function openModal(modalId) {

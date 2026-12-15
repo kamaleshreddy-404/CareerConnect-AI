@@ -50,10 +50,20 @@ public class CandidateService {
     public List<Resume> getResumes(int userId) { return resumeDAO.getResumesByUser(userId); }
     public Resume getPrimaryResume(int userId) { return resumeDAO.getPrimaryResume(userId); }
     public boolean saveResume(Resume r) { return resumeDAO.saveResume(r); }
+    public boolean setPrimaryResume(int resumeId, int userId) { return resumeDAO.setPrimaryResume(resumeId, userId); }
     public boolean deleteResume(int id, int userId) { return resumeDAO.deleteResume(id, userId); }
 
     public List<Application> getApplications(int userId) { return applicationDAO.getApplicationsByUser(userId); }
     public boolean hasApplied(int userId, int jobId) { return applicationDAO.hasUserApplied(userId, jobId); }
+
+    public boolean withdrawApplication(int applicationId, int userId, String clientIp) {
+        boolean ok = applicationDAO.withdrawApplication(applicationId, userId);
+        if (ok) {
+            adminDAO.logAudit(userId, "APPLICATION_WITHDRAWN", "APPLICATION", applicationId,
+                    "Candidate withdrew application #" + applicationId, clientIp);
+        }
+        return ok;
+    }
 
     public List<SavedJob> getSavedJobs(int userId) { return savedJobDAO.getSavedJobsByUser(userId); }
     public boolean isJobSaved(int userId, int jobId) { return savedJobDAO.isJobSaved(userId, jobId); }
@@ -63,6 +73,7 @@ public class CandidateService {
     public List<Notification> getNotifications(int userId) { return notificationDAO.getNotificationsByUser(userId); }
     public int getUnreadNotificationCount(int userId) { return notificationDAO.getUnreadCount(userId); }
     public boolean markNotificationRead(int id) { return notificationDAO.markAsRead(id); }
+    public boolean markNotificationRead(int id, int userId) { return notificationDAO.markAsRead(id, userId); }
     public boolean markAllNotificationsRead(int userId) { return notificationDAO.markAllAsRead(userId); }
 
     public List<Interview> getInterviews(int userId) { return interviewDAO.getInterviewsByCandidate(userId); }

@@ -51,41 +51,45 @@ public class AIResumeServlet extends HttpServlet {
 
         String resumeText = request.getParameter("resumeText");
         String targetRole = request.getParameter("targetRole");
+        String jobDescription = request.getParameter("jobDescription");
         String fileName = "Pasted Resume";
         Integer resumeId = null;
+        boolean jspMode = "jsp".equalsIgnoreCase(request.getParameter("mode"));
+        byte[] uploadedPdfBytes = null;
+        String storedResumeName = null;
+        String extractedText = "";
 
         if (isMultipart) {
             Part pdfPart = request.getPart("resumeFile");
             if (pdfPart != null && pdfPart.getSize() > 0) {
                 String submitted = SecurityUtil.sanitizeFilename(pdfPart.getSubmittedFileName());
-                if (pdfPart.getSize() <= MAX_PDF_BYTES && submitted.toLowerCase().endsWith(".pdf")) {
-                    byte[] bytes;
-                    try (InputStream is = pdfPart.getInputStream()) {
-                        bytes = is.readAllBytes();
-                    }
-                    if (SecurityUtil.isPdfMagicBytes(bytes)) {
-                        fileName = submitted;
-                        String extracted = PdfTextExtractor.extractText(bytes);
-                        if (!extracted.isEmpty()) {
-                            resumeText = extracted + (resumeText != null && !resumeText.isBlank() ? "\n" + resumeText : "");
-                        }
-                        if (userId > 0) {
-                            String storedName = "user_" + userId + "_" + System.currentTimeMillis() + "_" + submitted;
-                            String dirPath = getServletContext().getRealPath("/uploads/resumes");
-                            if (dirPath != null) {
-                                File dir = new File(dirPath);
-                                if (!dir.exists()) dir.mkdirs();
-                                Files.write(new File(dir, storedName).toPath(), bytes);
-                            }
-                            Resume r = new Resume();
-                            r.setUserId(userId);
-                            r.setFileName(storedName);
-                            r.setFilePath("uploads/resumes/" + storedName);
-                            r.setPrimary(true);
-                            r.setExtractedText(extracted);
-                            candidateService.saveResume(r);
-                            resumeId = r.getId();
-                        }
+                if (pdfPart.getSize() > MAX_PDF_BYTES) {
+                    sendValidationError(request, response, jspMode, "pdf_too_large", "PDF file size exceeds the 5 MB limit.");
+                    return;
+                }
+                if (!submitted.toLowerCase().endsWith(".pdf")) {
+                    sendValidationError(request, response, jspMode, "invalid_pdf", "Only .pdf resume documents are accepted.");
+                    return;
+                }
+                try (InputStream is = pdfPart.getInputStream()) {
+                    uploadedPdfBytes = is.readAllBytes();
+                }
+                if (!SecurityUtil.isPdfMagicBytes(uploadedPdfBytes)) {
+                    sendValidationError(request, response, jspMode, "invalid_pdf", "Invalid PDF signature (%PDF- header missing).");
+                    return;
+                }
+                fileName = submitted;
+                extractedText = PdfTextExtractor.extractText(uploadedPdfBytes);
+                if (!extractedText.isEmpty()) {
+                    resumeText = extractedText + (resumeText != null && !resumeText.isBlank() ? "\n" + resumeText : "");
+                }
+                if (userId > 0) {
+                    storedResumeName = "user_" + userId + "_" + System.currentTimeMillis() + "_" + submitted;
+                    String dirPath = getServletContext().getRealPath("/uploads/resumes");
+                    if (dirPath != null) {
+                        File dir = new File(dirPath);
+                        if (!dir.exists()) dir.mkdirs();
+                        Files.write(new File(dir, storedResumeName).toPath(), uploadedPdfBytes);
                     }
                 }
             }
@@ -95,13 +99,26 @@ public class AIResumeServlet extends HttpServlet {
             targetRole = "Software Engineer";
         }
         if (resumeText == null || resumeText.trim().isEmpty()) {
-            resumeText = "Java, React, SQL, HTML, CSS, JavaScript, Git, REST API, Data Structures, Servlets";
+            sendValidationError(request, response, jspMode, "empty_resume_input", "Please upload a readable PDF resume or paste your resume text.");
+            return;
         }
 
-        ResumeAnalysis analysis = aiCareerService.analyzeResume(userId, resumeId, fileName, resumeText, targetRole);
+        ResumeAnalysis analysis = aiCareerService.analyzeResume(userId, resumeId, fileName, resumeText, targetRole, jobDescription);
+
+        if (uploadedPdfBytes != null && userId > 0 && storedResumeName != null) {
+            Resume r = new Resume();
+            r.setUserId(userId);
+            r.setFileName(storedResumeName);
+            r.setFilePath("uploads/resumes/" + storedResumeName);
+            r.setPrimary(true);
+            r.setExtractedText(extractedText);
+            r.setAiScore(analysis.getAtsScore());
+            r.setAiFeedback(analysis.getSuggestions());
+            candidateService.saveResume(r);
+        }
 
         // If submitted from standard HTML form in resume-analyzer.jsp (wants redirect back to JSP UI)
-        if ("jsp".equalsIgnoreCase(request.getParameter("mode"))) {
+        if (jspMode) {
             request.getSession(true).setAttribute("latestResumeAnalysis", analysis);
             response.sendRedirect(request.getContextPath() + "/resume-analyzer.jsp?msg=analysis_complete");
             return;
@@ -124,6 +141,23 @@ public class AIResumeServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
         out.print(gson.toJson(res));
+        out.flush();
+    }
+
+    private void sendValidationError(HttpServletRequest request, HttpServletResponse response, boolean jspMode, String msgCode, String errorMessage)
+            throws IOException {
+        if (jspMode) {
+            response.sendRedirect(request.getContextPath() + "/resume-analyzer.jsp?msg=" + msgCode);
+            return;
+        }
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        Map<String, Object> err = new LinkedHashMap<>();
+        err.put("error", errorMessage);
+        err.put("code", msgCode);
+        PrintWriter out = response.getWriter();
+        out.print(gson.toJson(err));
         out.flush();
     }
 

@@ -46,8 +46,10 @@ public class CompanyDAO {
                 if (rs.next()) {
                     return mapCompany(rs);
                 }
+                return null;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return null;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -55,7 +57,7 @@ public class CompanyDAO {
         for (Company c : mockCompanies) {
             if (c.getId() == id) return c;
         }
-        return mockCompanies.isEmpty() ? null : mockCompanies.get(0);
+        return null;
     }
 
     public int addCompany(Company company) {
@@ -91,17 +93,19 @@ public class CompanyDAO {
     public boolean updateCompany(Company company) {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
-            String sql = "UPDATE companies SET name = ?, website = ?, description = ?, location = ?, industry = ? WHERE id = ?";
+            String sql = "UPDATE companies SET name = ?, website = ?, logo = ?, description = ?, location = ?, industry = ? WHERE id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, company.getName());
                 pstmt.setString(2, company.getWebsite());
-                pstmt.setString(3, company.getDescription());
-                pstmt.setString(4, company.getLocation());
-                pstmt.setString(5, company.getIndustry());
-                pstmt.setInt(6, company.getId());
+                pstmt.setString(3, company.getLogo() != null && !company.getLogo().isBlank() ? company.getLogo() : "default_company.png");
+                pstmt.setString(4, company.getDescription());
+                pstmt.setString(5, company.getLocation());
+                pstmt.setString(6, company.getIndustry());
+                pstmt.setInt(7, company.getId());
                 return pstmt.executeUpdate() > 0;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -109,6 +113,9 @@ public class CompanyDAO {
 
         for (int i = 0; i < mockCompanies.size(); i++) {
             if (mockCompanies.get(i).getId() == company.getId()) {
+                if (company.getLogo() == null || company.getLogo().isBlank()) {
+                    company.setLogo(mockCompanies.get(i).getLogo());
+                }
                 mockCompanies.set(i, company);
                 return true;
             }

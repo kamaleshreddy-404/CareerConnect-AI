@@ -1,33 +1,17 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.JobService, com.careerconnect.service.CandidateService, com.careerconnect.service.AiCareerService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
 <%
     String ctx = request.getContextPath();
     Job job = (Job) request.getAttribute("job");
-    if (job == null) {
-        String idStr = request.getParameter("id");
-        if (idStr != null) {
-            try {
-                job = new JobService().getJobById(Integer.parseInt(idStr));
-            } catch (Exception ignored) {}
-        }
-    }
-
     User user = (User) session.getAttribute("user");
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 
-    CandidateService candidateService = new CandidateService();
-    AiCareerService aiCareerService = new AiCareerService();
-
-    boolean alreadyApplied = false;
-    boolean isSaved = false;
-    int matchPct = 0;
-    List<Resume> userResumes = null;
-    if (user != null && job != null && "JOB_SEEKER".equals(user.getRole())) {
-        alreadyApplied = candidateService.hasApplied(user.getId(), job.getId());
-        isSaved = candidateService.isJobSaved(user.getId(), job.getId());
-        matchPct = aiCareerService.calculateJobMatchScore(user.getId(), job);
-        userResumes = candidateService.getResumes(user.getId());
-    }
+    boolean alreadyApplied = Boolean.TRUE.equals(request.getAttribute("hasApplied"));
+    boolean isSaved = Boolean.TRUE.equals(request.getAttribute("isSaved"));
+    Integer matchObj = (Integer) request.getAttribute("matchScore");
+    int matchPct = (matchObj != null) ? matchObj : 0;
+    @SuppressWarnings("unchecked")
+    List<Resume> userResumes = (List<Resume>) request.getAttribute("userResumes");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -88,6 +72,9 @@
           <span class="tag tag-success"><%= SecurityUtil.h(job.getSalaryRange()) %></span>
           <span class="tag"><%= SecurityUtil.h(job.getExperienceLevel()) %></span>
           <span class="tag"><%= job.getApplicantCount() %> Applicants</span>
+          <% if (job.getDeadline() != null && !job.getDeadline().isBlank()) { %>
+            <span class="tag tag-warning">Apply By: <%= SecurityUtil.h(job.getDeadline()) %></span>
+          <% } %>
           <% if (user != null && "JOB_SEEKER".equals(user.getRole())) { %>
             <span class="tag tag-primary">🎯 Your Profile Match: <%= matchPct %>%</span>
           <% } %>

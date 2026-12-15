@@ -80,12 +80,15 @@
         <button type="submit" class="btn btn-primary btn-lg">Search Jobs</button>
       </form>
 
-      <!-- Quick Platform Statistics -->
+      <!-- Quick Platform Statistics (Sample Demo Data) -->
       <div style="display: flex; justify-content: center; gap: 40px; margin-top: 48px; flex-wrap: wrap;">
-        <div><h3 style="font-size: 28px; color: var(--primary);">2,500+</h3><p style="font-size: 14px; color: var(--text-muted);">Active Openings</p></div>
-        <div><h3 style="font-size: 28px; color: var(--primary);">450+</h3><p style="font-size: 14px; color: var(--text-muted);">Hiring Companies</p></div>
-        <div><h3 style="font-size: 28px; color: var(--primary);">94%</h3><p style="font-size: 14px; color: var(--text-muted);">Placement Success</p></div>
-        <div><h3 style="font-size: 28px; color: var(--primary);">88/100</h3><p style="font-size: 14px; color: var(--text-muted);">Avg ATS Match</p></div>
+        <div><h3 style="font-size: 28px; color: var(--primary);">2,500+</h3><p style="font-size: 14px; color: var(--text-muted);">Sample Active Openings</p></div>
+        <div><h3 style="font-size: 28px; color: var(--primary);">450+</h3><p style="font-size: 14px; color: var(--text-muted);">Demo Hiring Companies</p></div>
+        <div><h3 style="font-size: 28px; color: var(--primary);">94%</h3><p style="font-size: 14px; color: var(--text-muted);">Demo Placement Match</p></div>
+        <div><h3 style="font-size: 28px; color: var(--primary);">88/100</h3><p style="font-size: 14px; color: var(--text-muted);">Sample ATS Benchmark</p></div>
+      </div>
+      <div style="margin-top: 24px; display: inline-block; padding: 10px 16px; border-radius: 10px; background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(37, 99, 235, 0.3); font-size: 13px; color: var(--text-muted);">
+        ℹ️ <strong>Static UI Preview Notice:</strong> GitHub Pages serves static HTML/CSS/JS preview pages. For full database persistence, BCrypt login, AI Career Guidance, and PDF uploads, deploy the WAR on <strong>Apache Tomcat 11 + MySQL 8</strong>.
       </div>
     </div>
   </header>
@@ -292,9 +295,61 @@
       </div>
     </section>
 
+    <!-- How CareerConnect AI Works -->
+    <section style="margin-bottom: 60px;">
+      <h2 style="font-size: 28px; text-align: center; margin-bottom: 12px;">How CareerConnect AI Works</h2>
+      <p style="text-align: center; color: var(--text-muted); margin-bottom: 36px;">End-to-end placement readiness powered by rule-based ATS intelligence and optional LLM analysis</p>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="stat-icon" style="margin-bottom: 14px;">📄</div>
+          <h3 style="font-size: 18px; margin-bottom: 8px;">1. AI Resume Analyzer &amp; Gap Check</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">Upload PDF resumes for ATS compatibility scoring, missing keyword detection, and downloadable section-wise feedback reports.</p>
+        </div>
+        <div class="card">
+          <div class="stat-icon" style="margin-bottom: 14px; background: rgba(16, 185, 129, 0.15); color: #10b981;">🎯</div>
+          <h3 style="font-size: 18px; margin-bottom: 8px;">2. Personalized Job &amp; Career Guidance</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">Receive transparent weighted skill-match scores, career roadmaps, and 12-topic interview preparation modules (Java, SQL, React, HR).</p>
+        </div>
+        <div class="card">
+          <div class="stat-icon" style="margin-bottom: 14px; background: rgba(245, 158, 11, 0.15); color: #f59e0b;">🤝</div>
+          <h3 style="font-size: 18px; margin-bottom: 8px;">3. Recruiter Pipeline &amp; Interviews</h3>
+          <p style="font-size: 14px; color: var(--text-muted);">Recruiters review ATS-ranked applicants, download resumes, schedule interviews, and track hires with admin fraud moderation.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- React AI Resume Match & ATS Optimizer Widget Root -->
     <section style="margin-bottom: 60px;">
       <div id="ai-resume-root"></div>
+    </section>
+
+    <!-- Sample Demo Testimonials & FAQ -->
+    <section style="margin-bottom: 60px;">
+      <div class="grid grid-2">
+        <div class="card">
+          <span class="tag tag-primary" style="margin-bottom: 10px; display: inline-block;">Sample Demo Stories</span>
+          <h3 style="font-size: 20px; margin-bottom: 16px;">Built for Campus Placement Success</h3>
+          <div style="border-left: 3px solid var(--primary); padding-left: 14px; margin-bottom: 14px;">
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">“The ATS keyword matcher helped highlight Spring Boot and JDBC projects I was missing on my resume.”</p>
+            <strong style="font-size: 13px;">— Alex Johnson (Demo Candidate Profile)</strong>
+          </div>
+          <div style="border-left: 3px solid var(--success); padding-left: 14px;">
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">“Having ATS scores, scheduled interviews, and verified resumes in one portal streamlines campus drives.”</p>
+            <strong style="font-size: 13px;">— Sarah Jenkins (Demo Recruiter Profile)</strong>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size: 20px; margin-bottom: 16px;">Frequently Asked Questions</h3>
+          <div class="faq-item">
+            <strong>How does the ATS Resume Score work?</strong>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">When no external AI key is configured, CareerConnect AI transparently runs a deterministic rule-based ATS keyword and section scorer.</p>
+          </div>
+          <div class="faq-item">
+            <strong>Does GitHub Pages run the Java backend?</strong>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">No. GitHub Pages displays the static HTML/CSS/JS UI preview. Deploy the packaged WAR on Apache Tomcat 11 with MySQL 8 for full live backend execution.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -309,10 +364,10 @@
             Next-generation AI-powered placement and recruitment platform connecting college talent with top enterprise recruiters.
           </p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <span class="tag tag-primary">Java Servlets</span>
-            <span class="tag tag-primary">JSP & MVC</span>
+            <span class="tag tag-primary">Java 17 &amp; Servlets</span>
+            <span class="tag tag-primary">JSP &amp; MVC</span>
             <span class="tag tag-primary">React UI</span>
-            <span class="tag tag-primary">MySQL</span>
+            <span class="tag tag-primary">MySQL 8</span>
           </div>
         </div>
 
@@ -320,7 +375,7 @@
           <h4>Job Seekers</h4>
           <ul class="footer-links">
             <li><a href="jobs.html">Browse Jobs</a></li>
-            <li><a href="user-dashboard.html">AI Resume Optimizer</a></li>
+            <li><a href="user-dashboard.html">Candidate Portal</a></li>
             <li><a href="jobs.html?type=INTERNSHIP">Campus Internships</a></li>
             <li><a href="register.html">Create Account</a></li>
           </ul>
@@ -330,30 +385,29 @@
           <h4>Recruiters</h4>
           <ul class="footer-links">
             <li><a href="register.html?tab=recruiter">Post Openings</a></li>
-            <li><a href="recruiter-dashboard.html">Applicant Dashboard</a></li>
-            <li><a href="recruiter-dashboard.html">Candidate Search</a></li>
+            <li><a href="recruiter-dashboard.html">Recruiter Portal</a></li>
+            <li><a href="admin-dashboard.html">Admin Center</a></li>
             <li><a href="login.html">Employer Login</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <h4>Platform & Tech</h4>
+          <h4>Architecture</h4>
           <ul class="footer-links">
-            <li><a href="index.html">MVC Architecture</a></li>
-            <li><a href="index.html">JDBC Connection</a></li>
-            <li><a href="index.html">Apache Tomcat</a></li>
-            <li><a href="index.html">Maven Build</a></li>
+            <li><a href="jobs.html">Smart Job Filters</a></li>
+            <li><a href="#ai-resume-root">ATS Optimizer Demo</a></li>
+            <li><a href="login.html">Role-Based Access</a></li>
+            <li><a href="download-resume.html?file=alex_johnson_resume.pdf">Sample Resume PDF</a></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© 2026 CareerConnect AI. Full Stack Java MVC Recruitment Portal.</p>
+        <p>© 2026 CareerConnect AI. Full Stack Java MVC Recruitment Portal (Static UI Preview).</p>
       </div>
     </div>
   </footer>
 
-  <script src="js/app.js"></script>
   <script type="text/babel" src="js/components.js"></script>
   <script type="text/babel">
     window.addEventListener('load', () => {

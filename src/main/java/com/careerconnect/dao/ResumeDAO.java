@@ -56,6 +56,7 @@ public class ResumeDAO {
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             try {
+                conn.setAutoCommit(false);
                 if (r.isPrimary()) {
                     try (PreparedStatement clear = conn.prepareStatement("UPDATE resume SET is_primary = FALSE WHERE user_id = ?")) {
                         clear.setInt(1, r.getUserId());
@@ -72,13 +73,19 @@ public class ResumeDAO {
                     ps.setInt(6, r.getAiScore());
                     ps.setString(7, r.getAiFeedback());
                     if (ps.executeUpdate() > 0) {
-                        ResultSet rs = ps.getGeneratedKeys();
-                        if (rs.next()) r.setId(rs.getInt(1));
+                        try (ResultSet rs = ps.getGeneratedKeys()) {
+                            if (rs.next()) r.setId(rs.getInt(1));
+                        }
+                        conn.commit();
                         return true;
                     }
+                    conn.rollback();
+                    return false;
                 }
             } catch (SQLException e) {
+                try { if (!conn.getAutoCommit()) conn.rollback(); } catch (SQLException ignored) {}
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -221,9 +228,77 @@ public class ResumeDAO {
         return list;
     }
 
+    public boolean setPrimaryResume(int resumeId, int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try {
+                conn.setAutoCommit(false);
+                try (PreparedStatement clear = conn.prepareStatement("UPDATE resume SET is_primary = FALSE WHERE user_id = ?")) {
+                    clear.setInt(1, userId);
+                    clear.executeUpdate();
+                }
+                try (PreparedStatement set = conn.prepareStatement("UPDATE resume SET is_primary = TRUE WHERE id = ? AND user_id = ?")) {
+                    set.setInt(1, resumeId);
+                    set.setInt(2, userId);
+                    boolean ok = set.executeUpdate() > 0;
+                    if (ok) conn.commit();
+                    else conn.rollback();
+                    return ok;
+                }
+            } catch (SQLException e) {
+                try { if (!conn.getAutoCommit()) conn.rollback(); } catch (SQLException ignored) {}
+                e.printStackTrace();
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        boolean found = false;
+        for (Resume r : mockResumes) {
+            if (r.getUserId() == userId) {
+                boolean match = r.getId() == resumeId;
+                r.setPrimary(match);
+                if (match) found = true;
+            }
+        }
+        return found;
+    }
+
+    public boolean deleteAnalysis(int id, int userId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM resume_analysis WHERE id = ? AND user_id = ?")) {
+                ps.setInt(1, id);
+                ps.setInt(2, userId);
+                return ps.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        return mockAnalyses.removeIf(ra -> ra.getId() == id && ra.getUserId() == userId);
+    }
+
     public ResumeAnalysis getAnalysisById(int id, int userId) {
-        for (ResumeAnalysis ra : getAnalysisHistory(userId)) {
-            if (ra.getId() == id) return ra;
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM resume_analysis WHERE id = ? AND user_id = ?")) {
+                ps.setInt(1, id);
+                ps.setInt(2, userId);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) return mapAnalysis(rs);
+                return null;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return null;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (ResumeAnalysis ra : mockAnalyses) {
+            if (ra.getId() == id && ra.getUserId() == userId) return ra;
         }
         return null;
     }

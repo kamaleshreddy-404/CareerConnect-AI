@@ -56,7 +56,17 @@
           </div>
           <div class="form-group">
             <label class="form-label">New Password (min 6 characters)</label>
-            <input type="password" name="newPassword" minlength="6" class="form-control" placeholder="Enter new password" required>
+            <div class="password-wrap">
+              <input type="password" id="resetNewPwd" name="newPassword" minlength="6" class="form-control" placeholder="Enter new password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('resetNewPwd', this)">Show</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <div class="password-wrap">
+              <input type="password" id="resetConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat new password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('resetConfirmPwd', this)">Show</button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Verify Token &amp; Reset Password</button>
         </form>

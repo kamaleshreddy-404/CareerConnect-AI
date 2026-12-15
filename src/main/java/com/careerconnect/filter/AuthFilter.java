@@ -12,7 +12,7 @@ import java.io.IOException;
     "/user-dashboard.jsp", "/recruiter-dashboard.jsp", "/admin-dashboard.jsp", "/profile.jsp",
     "/career-guidance.jsp", "/resume-analyzer.jsp", "/recommendations.jsp",
     "/skill-gap.jsp", "/interview-prep.jsp", "/saved-jobs.jsp",
-    "/seeker/*", "/recruiter/*", "/admin/*", "/download-resume", "/view-resume"
+    "/seeker/*", "/recruiter/*", "/admin/*", "/career/*", "/download-resume", "/view-resume"
 })
 public class AuthFilter implements Filter {
 
@@ -28,6 +28,10 @@ public class AuthFilter implements Filter {
         HttpSession session = request.getSession(false);
         User user = (session != null) ? (User) session.getAttribute("user") : null;
         String uri = request.getRequestURI();
+        if (uri != null && uri.endsWith("/career/contact")) {
+            chain.doFilter(req, res);
+            return;
+        }
 
         if (user == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=login_required");
@@ -55,7 +59,11 @@ public class AuthFilter implements Filter {
                 || uri.contains("skill-gap.jsp")
                 || uri.contains("interview-prep.jsp")
                 || uri.contains("saved-jobs.jsp")
-                || uri.contains("/seeker/");
+                || uri.contains("/seeker/")
+                || uri.contains("/career/guidance")
+                || uri.contains("/career/skill-gap")
+                || uri.contains("/career/interview-prep")
+                || uri.contains("/career/download-analysis");
         if (isCandidateRoute && !"JOB_SEEKER".equals(role)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
             return;

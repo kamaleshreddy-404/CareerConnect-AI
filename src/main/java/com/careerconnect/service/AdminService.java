@@ -24,7 +24,24 @@ public class AdminService {
     }
 
     public List<User> getAllUsers() { return userDAO.getAllUsers(); }
+    public List<User> searchUsers(String keyword, String roleFilter) {
+        List<User> all = userDAO.getAllUsers();
+        String kw = keyword != null ? keyword.trim().toLowerCase() : "";
+        String role = roleFilter != null ? roleFilter.trim().toUpperCase() : "ALL";
+        List<User> filtered = new ArrayList<>();
+        for (User u : all) {
+            boolean matchesKw = kw.isEmpty()
+                    || (u.getName() != null && u.getName().toLowerCase().contains(kw))
+                    || (u.getEmail() != null && u.getEmail().toLowerCase().contains(kw));
+            boolean matchesRole = "ALL".equals(role) || role.isEmpty() || role.equalsIgnoreCase(u.getRole());
+            if (matchesKw && matchesRole) {
+                filtered.add(u);
+            }
+        }
+        return filtered;
+    }
     public List<Recruiter> getAllRecruiters() { return recruiterDAO.getAllRecruiters(); }
+    public List<AuditLog> getRecruiterVerificationHistory(int limit) { return adminDAO.getAuditLogsByActionPrefix("RECRUITER_", limit); }
     public List<Job> getAllJobs() { return jobDAO.getAllJobsAdmin(); }
     public List<Category> getAllCategories() { return categoryDAO.getAllCategories(); }
     public List<AuditLog> getAuditLogs(int limit) { return adminDAO.getAuditLogs(limit); }
@@ -54,12 +71,30 @@ public class AdminService {
         return ok;
     }
 
-    public boolean isSuspiciousJob(Job job) {
+    public List<String> getSuspiciousJobReasons(Job job) {
+        List<String> reasons = new ArrayList<>();
+        if (job == null) return reasons;
         String combined = ((job.getTitle() != null ? job.getTitle() : "") + " " +
                 (job.getDescription() != null ? job.getDescription() : "") + " " +
+                (job.getRequirements() != null ? job.getRequirements() : "") + " " +
                 (job.getSalaryRange() != null ? job.getSalaryRange() : "")).toLowerCase();
-        return combined.contains("pay fee") || combined.contains("registration fee") || combined.contains("telegram")
-                || combined.contains("whatsapp only") || combined.contains("crypto");
+        if (combined.contains("pay fee") || combined.contains("registration fee") || combined.contains("security deposit") || combined.contains("processing fee")) {
+            reasons.add("Requests upfront fee/deposit");
+        }
+        if (combined.contains("telegram") || combined.contains("whatsapp only") || combined.contains("dm on whatsapp")) {
+            reasons.add("External messaging-only contact");
+        }
+        if (combined.contains("crypto") || combined.contains("bitcoin") || combined.contains("earn daily") || combined.contains("guaranteed 100%")) {
+            reasons.add("Unrealistic earnings or crypto lure");
+        }
+        if (combined.contains("bit.ly") || combined.contains("tinyurl")) {
+            reasons.add("Obfuscated external URL");
+        }
+        return reasons;
+    }
+
+    public boolean isSuspiciousJob(Job job) {
+        return !getSuspiciousJobReasons(job).isEmpty();
     }
 
     public boolean toggleUserActive(int targetUserId, boolean active, int adminUserId, String ip) {
@@ -80,7 +115,22 @@ public class AdminService {
         return ok;
     }
 
+    public boolean updateCategory(Category cat, int adminUserId, String ip) {
+        boolean ok = categoryDAO.updateCategory(cat);
+        if (ok) {
+            adminDAO.logAudit(adminUserId, "CATEGORY_UPDATED", "CATEGORY", cat.getId(), "Updated category: " + cat.getName(), ip);
+        }
+        return ok;
+    }
+
+    public int countJobsInCategory(int catId) {
+        return categoryDAO.countJobsInCategory(catId);
+    }
+
     public boolean deleteCategory(int catId, int adminUserId, String ip) {
+        if (categoryDAO.countJobsInCategory(catId) > 0) {
+            return false;
+        }
         boolean ok = categoryDAO.deleteCategory(catId);
         if (ok) {
             adminDAO.logAudit(adminUserId, "CATEGORY_DELETED", "CATEGORY", catId, "Deleted category #" + catId, ip);
@@ -97,8 +147,14 @@ public class AdminService {
     }
 
     public boolean replyContactMessage(int msgId, String status, String reply, int adminUserId, String ip) {
+        ContactMessage existing = adminDAO.getContactMessageById(msgId);
         boolean ok = adminDAO.replyContactMessage(msgId, status, reply);
         if (ok) {
+            if (existing != null && existing.getUserId() != null) {
+                notificationDAO.createNotification(existing.getUserId(),
+                        "Support Reply: " + existing.getSubject(),
+                        "Admin response (" + status + "): " + reply);
+            }
             adminDAO.logAudit(adminUserId, "CONTACT_REPLIED", "CONTACT", msgId, "Admin marked feedback #" + msgId + " as " + status, ip);
         }
         return ok;

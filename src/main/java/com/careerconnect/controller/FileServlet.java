@@ -1,7 +1,9 @@
 package com.careerconnect.controller;
 
 import com.careerconnect.dao.ApplicationDAO;
+import com.careerconnect.dao.RecruiterDAO;
 import com.careerconnect.dao.ResumeDAO;
+import com.careerconnect.model.Recruiter;
 import com.careerconnect.model.User;
 import com.careerconnect.util.SecurityUtil;
 import jakarta.servlet.ServletException;
@@ -22,6 +24,7 @@ public class FileServlet extends HttpServlet {
 
     private final ApplicationDAO applicationDAO = new ApplicationDAO();
     private final ResumeDAO resumeDAO = new ResumeDAO();
+    private final RecruiterDAO recruiterDAO = new RecruiterDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -51,8 +54,12 @@ public class FileServlet extends HttpServlet {
                 }
             } else if ("RECRUITER".equals(user.getRole())) {
                 Integer recruiterIdObj = (Integer) session.getAttribute("recruiterId");
-                int recruiterId = recruiterIdObj != null ? recruiterIdObj : 1;
-                if (!applicationDAO.isRecruiterAuthorizedForResume(recruiterId, fileName)) {
+                int recruiterId = recruiterIdObj != null ? recruiterIdObj : 0;
+                if (recruiterId <= 0) {
+                    Recruiter rec = recruiterDAO.getRecruiterByUserId(user.getId());
+                    if (rec != null) recruiterId = rec.getId();
+                }
+                if (recruiterId <= 0 || !applicationDAO.isRecruiterAuthorizedForResume(recruiterId, fileName)) {
                     response.sendError(HttpServletResponse.SC_FORBIDDEN, "Recruiter is not authorized for this candidate resume.");
                     return;
                 }
@@ -90,8 +97,10 @@ public class FileServlet extends HttpServlet {
             }
         }
 
+        String servletPath = request.getServletPath();
+        String disposition = (servletPath != null && servletPath.contains("download-resume")) ? "attachment" : "inline";
         response.setContentType("application/pdf");
-        response.setHeader("Content-Disposition", "inline; filename=\"" + fileName + "\"");
+        response.setHeader("Content-Disposition", disposition + "; filename=\"" + fileName + "\"");
 
         if (file != null && file.exists() && file.isFile()) {
             response.setContentLength((int) file.length());

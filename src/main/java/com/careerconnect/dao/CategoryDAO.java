@@ -71,7 +71,55 @@ public class CategoryDAO {
         return true;
     }
 
+    public boolean updateCategory(Category category) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "UPDATE job_categories SET name = ?, icon = ?, description = ? WHERE id = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, category.getName());
+                pstmt.setString(2, category.getIcon() != null ? category.getIcon() : "code");
+                pstmt.setString(3, category.getDescription());
+                pstmt.setInt(4, category.getId());
+                return pstmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (Category c : mockCategories) {
+            if (c.getId() == category.getId()) {
+                c.setName(category.getName());
+                c.setIcon(category.getIcon());
+                c.setDescription(category.getDescription());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int countJobsInCategory(int categoryId) {
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM jobs WHERE category_id = ?")) {
+                ps.setInt(1, categoryId);
+                ResultSet rs = ps.executeQuery();
+                return rs.next() ? rs.getInt(1) : 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return 0;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        return (int) new JobDAO().getAllJobsAdmin().stream().filter(j -> j.getCategoryId() == categoryId).count();
+    }
+
     public boolean deleteCategory(int id) {
+        if (countJobsInCategory(id) > 0) {
+            return false;
+        }
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
             String sql = "DELETE FROM job_categories WHERE id = ?";
@@ -80,6 +128,7 @@ public class CategoryDAO {
                 return pstmt.executeUpdate() > 0;
             } catch (SQLException e) {
                 e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }

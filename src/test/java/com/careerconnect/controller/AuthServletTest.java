@@ -69,6 +69,59 @@ class AuthServletTest {
         assertEquals(1, session.attributes.get("userId"));
     }
 
+    @Test
+    void candidateRegistrationSucceedsAndRedirectsToLogin() throws Exception {
+        String uniqueEmail = "candidate_" + System.nanoTime() + "@careerconnect.ai";
+        RequestCapture request = new RequestCapture("/register-user", null);
+        request.parameters.put("name", "Test Candidate");
+        request.parameters.put("email", uniqueEmail);
+        request.parameters.put("phone", "+91-9876543210");
+        request.parameters.put("password", "secret123");
+        request.parameters.put("confirmPassword", "secret123");
+        request.parameters.put("terms", "on");
+        ResponseCapture response = new ResponseCapture();
+
+        new AuthServlet().doPost(request.proxy(), response.proxy());
+
+        assertEquals(CONTEXT_PATH + "/login.jsp?msg=registered", response.redirect);
+    }
+
+    @Test
+    void resetPasswordRejectsMissingToken() throws Exception {
+        RequestCapture request = new RequestCapture("/reset-password", null);
+        request.parameters.put("email", "alex.johnson@student.edu");
+        request.parameters.put("newPassword", "newpass123");
+        request.parameters.put("confirmPassword", "newpass123");
+        ResponseCapture response = new ResponseCapture();
+
+        new AuthServlet().doPost(request.proxy(), response.proxy());
+
+        assertEquals("/forgot-password.jsp", request.forwardedPath);
+        assertEquals("A valid password reset token is required.", request.attributes.get("error"));
+    }
+
+    @Test
+    void forgotAndResetPasswordFlowSucceedsWithIssuedToken() throws Exception {
+        RequestCapture forgotReq = new RequestCapture("/forgot-password", null);
+        forgotReq.parameters.put("email", "alex.student@college.edu");
+        ResponseCapture forgotRes = new ResponseCapture();
+
+        new AuthServlet().doPost(forgotReq.proxy(), forgotRes.proxy());
+        String token = (String) forgotReq.attributes.get("demoResetToken");
+        assertTrue(token != null && !token.isEmpty());
+
+        RequestCapture resetReq = new RequestCapture("/reset-password", null);
+        resetReq.parameters.put("email", "alex.student@college.edu");
+        resetReq.parameters.put("token", token);
+        resetReq.parameters.put("newPassword", "password123");
+        resetReq.parameters.put("confirmPassword", "password123");
+        ResponseCapture resetRes = new ResponseCapture();
+
+        new AuthServlet().doPost(resetReq.proxy(), resetRes.proxy());
+
+        assertEquals(CONTEXT_PATH + "/login.jsp?msg=password_reset", resetRes.redirect);
+    }
+
     private static <T> T proxy(Class<T> type, InvocationHandler handler) {
         @SuppressWarnings("unchecked")
         T value = (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler);

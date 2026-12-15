@@ -36,47 +36,92 @@
       <% } %>
 
       <!-- Candidate Registration -->
-      <form id="form-seeker" action="<%= ctx %>/auth/register-user" method="POST" style="display: <%= recruiterTab ? "none" : "block" %>;">
+      <form id="form-seeker" action="<%= ctx %>/auth/register-user" method="POST" onsubmit="return validateRegPasswords('candPwd', 'candConfirmPwd');" style="display: <%= recruiterTab ? "none" : "block" %>;">
+        <input type="hidden" name="termsRequired" value="true">
         <div class="form-group">
           <label class="form-label">Full Name</label>
           <input type="text" name="name" class="form-control" placeholder="Alex Johnson" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">College / Personal Email</label>
-          <input type="email" name="email" class="form-control" placeholder="alex@college.edu" required>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">College / Personal Email</label>
+            <input type="email" name="email" class="form-control" placeholder="alex@college.edu" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" name="phone" class="form-control" placeholder="9876543210">
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Password (min 6 characters)</label>
-          <input type="password" name="password" minlength="6" class="form-control" placeholder="Create strong password" required>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Password (min 6 characters)</label>
+            <div class="password-wrap">
+              <input type="password" id="candPwd" name="password" minlength="6" class="form-control" placeholder="Create password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candPwd', this)">Show</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password</label>
+            <div class="password-wrap">
+              <input type="password" id="candConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candConfirmPwd', this)">Show</button>
+            </div>
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Phone Number</label>
-          <input type="tel" name="phone" class="form-control" placeholder="9876543210">
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Target Role / Headline</label>
+            <input type="text" name="headline" class="form-control" placeholder="Java Full-Stack Developer">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input type="text" name="location" class="form-control" placeholder="Bangalore, India">
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Bio / Career Goal</label>
-          <textarea name="bio" class="form-control" rows="3" placeholder="Final year CS student passionate about Java, Spring Boot & React..."></textarea>
+          <textarea name="bio" class="form-control" rows="2" placeholder="Final year CS student passionate about Java, Spring Boot & React..."></textarea>
+        </div>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" name="terms" required> I agree to the CareerConnect AI Terms &amp; Privacy Guidelines
+          </label>
         </div>
         <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Create Candidate Account</button>
       </form>
 
       <!-- Recruiter Registration -->
-      <form id="form-recruiter" action="<%= ctx %>/auth/register-recruiter" method="POST" style="display: <%= recruiterTab ? "block" : "none" %>;">
+      <form id="form-recruiter" action="<%= ctx %>/auth/register-recruiter" method="POST" onsubmit="return validateRegPasswords('recPwd', 'recConfirmPwd');" style="display: <%= recruiterTab ? "block" : "none" %>;">
+        <input type="hidden" name="termsRequired" value="true">
         <div class="form-group">
           <label class="form-label">Full Name</label>
           <input type="text" name="name" class="form-control" placeholder="Jane Doe" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">Work Email</label>
-          <input type="email" name="email" class="form-control" placeholder="jane@company.com" required>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Work Email</label>
+            <input type="email" name="email" class="form-control" placeholder="jane@company.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" name="phone" class="form-control" placeholder="9876543210">
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Password (min 6 characters)</label>
-          <input type="password" name="password" minlength="6" class="form-control" placeholder="Create strong password" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Phone Number</label>
-          <input type="tel" name="phone" class="form-control" placeholder="9876543210">
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Password (min 6 characters)</label>
+            <div class="password-wrap">
+              <input type="password" id="recPwd" name="password" minlength="6" class="form-control" placeholder="Create password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recPwd', this)">Show</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password</label>
+            <div class="password-wrap">
+              <input type="password" id="recConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recConfirmPwd', this)">Show</button>
+            </div>
+          </div>
         </div>
         <div class="grid grid-2">
           <div class="form-group">
@@ -102,6 +147,11 @@
             <input type="text" name="location" class="form-control" placeholder="Bangalore, India">
           </div>
         </div>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" name="terms" required> I agree to the Recruiter Verification &amp; Platform Policies
+          </label>
+        </div>
         <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Create Recruiter Account</button>
       </form>
 
@@ -125,6 +175,17 @@
         document.getElementById('tab-seeker').className = 'btn btn-outline btn-sm';
         document.getElementById('tab-recruiter').className = 'btn btn-primary btn-sm';
       }
+    }
+
+    function validateRegPasswords(pId, cId) {
+      const p1 = document.getElementById(pId);
+      const p2 = document.getElementById(cId);
+      if (p1 && p2 && p1.value !== p2.value) {
+        showToast('Password and Confirm Password do not match.', 'info');
+        p2.focus();
+        return false;
+      }
+      return true;
     }
   </script>
 </body>

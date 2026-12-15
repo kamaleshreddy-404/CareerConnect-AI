@@ -20,6 +20,7 @@ public class Job implements Serializable {
     private String status; // ACTIVE, CLOSED, FLAGGED
     private boolean featured;
     private String skillsCsv;
+    private String deadline;
     private Timestamp createdAt;
 
     // Joined helper properties
@@ -71,6 +72,9 @@ public class Job implements Serializable {
 
     public String getSkillsCsv() { return skillsCsv; }
     public void setSkillsCsv(String skillsCsv) { this.skillsCsv = skillsCsv; }
+
+    public String getDeadline() { return deadline; }
+    public void setDeadline(String deadline) { this.deadline = deadline; }
 
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

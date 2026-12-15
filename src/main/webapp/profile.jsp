@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.CandidateService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.List"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User sessionUser = (User) session.getAttribute("user");
@@ -8,17 +8,28 @@
         return;
     }
 
-    CandidateService candidateService = new CandidateService();
-    User user = candidateService.getProfile(sessionUser.getId());
+    User user = (User) request.getAttribute("profileUser");
     if (user == null) user = sessionUser;
 
-    List<Education> eduList = candidateService.getEducation(user.getId());
-    List<Experience> expList = candidateService.getExperience(user.getId());
-    List<String> skills = candidateService.getSkills(user.getId());
-    List<Project> projects = candidateService.getProjects(user.getId());
-    List<Certification> certs = candidateService.getCertifications(user.getId());
-    List<Resume> resumes = candidateService.getResumes(user.getId());
-    int completionPct = candidateService.calculateProfileCompletion(user.getId());
+    @SuppressWarnings("unchecked")
+    List<Education> eduList = (List<Education>) request.getAttribute("eduList");
+    if (eduList == null) eduList = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Experience> expList = (List<Experience>) request.getAttribute("expList");
+    if (expList == null) expList = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<String> skills = (List<String>) request.getAttribute("skills");
+    if (skills == null) skills = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Project> projects = (List<Project>) request.getAttribute("projects");
+    if (projects == null) projects = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Certification> certs = (List<Certification>) request.getAttribute("certs");
+    if (certs == null) certs = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Resume> resumes = (List<Resume>) request.getAttribute("resumes");
+    if (resumes == null) resumes = Collections.emptyList();
+    int completionPct = request.getAttribute("completionPct") instanceof Integer ? (Integer) request.getAttribute("completionPct") : 0;
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
@@ -141,8 +152,15 @@
                     <h4 style="font-size: 15px;"><%= SecurityUtil.h(r.getFileName()) %> <% if (r.isPrimary()) { %><span class="badge badge-accepted">Primary</span><% } %></h4>
                     <p style="font-size: 12.5px; color: var(--text-muted);">ATS Score: <strong><%= r.getAiScore() %>/100</strong> &bull; Uploaded: <%= r.getUploadedAt() != null ? r.getUploadedAt().toString().substring(0, 10) : "" %></p>
                   </div>
-                  <div style="display: flex; gap: 8px;">
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <a href="<%= ctx %>/download-resume?file=<%= java.net.URLEncoder.encode(r.getFileName(), "UTF-8") %>" target="_blank" class="btn btn-outline btn-sm">📥 View PDF</a>
+                    <% if (!r.isPrimary()) { %>
+                      <form action="<%= ctx %>/seeker/resume/primary" method="POST" style="display: inline;">
+                        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                        <input type="hidden" name="id" value="<%= r.getId() %>">
+                        <button type="submit" class="btn btn-outline btn-sm">Set Primary</button>
+                      </form>
+                    <% } %>
                     <form action="<%= ctx %>/seeker/resume/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this resume?');">
                       <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                       <input type="hidden" name="id" value="<%= r.getId() %>">
@@ -167,9 +185,10 @@
             <input type="text" name="skillName" class="form-control" style="flex: 1; min-width: 220px;" placeholder="Add skill(s), comma-separated (e.g. Spring Boot, Docker, AWS)" required>
             <button type="submit" class="btn btn-primary">Add Skills</button>
           </form>
+          <% if (!skills.isEmpty()) { %>
           <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             <% for (String sk : skills) { %>
-              <form action="<%= ctx %>/seeker/skill/delete" method="POST" style="display: inline;">
+              <form action="<%= ctx %>/seeker/skill/delete" method="POST" style="display: inline;" onsubmit="return confirm('Remove skill <%= SecurityUtil.h(sk) %>?');">
                 <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                 <input type="hidden" name="skillName" value="<%= SecurityUtil.h(sk) %>">
                 <span class="tag tag-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;">
@@ -179,6 +198,9 @@
               </form>
             <% } %>
           </div>
+          <% } else { %>
+            <div class="empty-state">No skills added yet. Add your core technical skills above.</div>
+          <% } %>
         </div>
 
         <!-- 4. Projects -->
@@ -200,7 +222,7 @@
                       <% if (p.getProjectUrl() != null && !p.getProjectUrl().isEmpty()) { %><a href="<%= SecurityUtil.h(p.getProjectUrl()) %>" target="_blank" rel="noopener">Live Demo &rarr;</a><% } %>
                     </div>
                   </div>
-                  <form action="<%= ctx %>/seeker/project/delete" method="POST">
+                  <form action="<%= ctx %>/seeker/project/delete" method="POST" onsubmit="return confirm('Delete this project from your profile?');">
                     <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                     <input type="hidden" name="id" value="<%= p.getId() %>">
                     <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
@@ -227,7 +249,7 @@
                     <div style="font-weight: 600;"><%= SecurityUtil.h(c.getName()) %></div>
                     <div style="font-size: 12.5px; color: var(--text-muted);"><%= SecurityUtil.h(c.getIssuingOrg()) %> &bull; Issued <%= SecurityUtil.h(c.getIssueDate()) %> <% if (c.getCredentialId() != null && !c.getCredentialId().isEmpty()) { %>&bull; ID: <%= SecurityUtil.h(c.getCredentialId()) %><% } %></div>
                   </div>
-                  <form action="<%= ctx %>/seeker/certification/delete" method="POST">
+                  <form action="<%= ctx %>/seeker/certification/delete" method="POST" onsubmit="return confirm('Remove this certification?');">
                     <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                     <input type="hidden" name="id" value="<%= c.getId() %>">
                     <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
@@ -246,18 +268,20 @@
             <h3 style="font-size: 19px;">🎓 Education</h3>
             <button type="button" onclick="openModal('addEduModal')" class="btn btn-primary btn-sm">➕ Add Education</button>
           </div>
-          <% for(Education ed : eduList) { %>
+          <% if (!eduList.isEmpty()) { for(Education ed : eduList) { %>
             <div style="padding: 12px 14px; border-left: 3px solid var(--primary); background: var(--bg-subtle); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
               <div>
                 <div style="font-weight: 600;"><%= SecurityUtil.h(ed.getDegree()) %> &mdash; <%= SecurityUtil.h(ed.getGrade()) %></div>
                 <div style="font-size: 13px; color: var(--text-muted);"><%= SecurityUtil.h(ed.getInstitution()) %> (<%= ed.getStartYear() %> - <%= ed.getEndYear() %>)</div>
               </div>
-              <form action="<%= ctx %>/seeker/education/delete" method="POST">
+              <form action="<%= ctx %>/seeker/education/delete" method="POST" onsubmit="return confirm('Delete this education entry?');">
                 <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                 <input type="hidden" name="id" value="<%= ed.getId() %>">
                 <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
               </form>
             </div>
+          <% } } else { %>
+            <div class="empty-state">No education records added yet.</div>
           <% } %>
         </div>
 
@@ -266,19 +290,21 @@
             <h3 style="font-size: 19px;">💼 Work Experience &amp; Internships</h3>
             <button type="button" onclick="openModal('addExpModal')" class="btn btn-primary btn-sm">➕ Add Experience</button>
           </div>
-          <% for(Experience ex : expList) { %>
+          <% if (!expList.isEmpty()) { for(Experience ex : expList) { %>
             <div style="padding: 12px 14px; border-left: 3px solid var(--success); background: var(--bg-subtle); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start;">
               <div>
                 <div style="font-weight: 600;"><%= SecurityUtil.h(ex.getTitle()) %> at <%= SecurityUtil.h(ex.getCompanyName()) %></div>
                 <div style="font-size: 13px; color: var(--text-muted);"><%= SecurityUtil.h(ex.getLocation()) %> (<%= SecurityUtil.h(ex.getStartDate()) %> to <%= SecurityUtil.h(ex.getEndDate()) %>)</div>
                 <p style="font-size: 13px; margin-top: 4px;"><%= SecurityUtil.h(ex.getDescription()) %></p>
               </div>
-              <form action="<%= ctx %>/seeker/experience/delete" method="POST">
+              <form action="<%= ctx %>/seeker/experience/delete" method="POST" onsubmit="return confirm('Delete this work experience entry?');">
                 <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                 <input type="hidden" name="id" value="<%= ex.getId() %>">
                 <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);">🗑️</button>
               </form>
             </div>
+          <% } } else { %>
+            <div class="empty-state">No internships or work experience added yet.</div>
           <% } %>
         </div>
 

@@ -133,6 +133,69 @@ class RemainingControllersTest {
         assertTrue(response.body().contains("resume.pdf"));
     }
 
+    @Test
+    void aiResumeRejectsEmptyInputWithBadRequest() throws Exception {
+        RequestCapture request = new RequestCapture(null, null);
+        request.parameters.put("resumeText", "   ");
+        ResponseCapture response = new ResponseCapture();
+
+        new AIResumeServlet().doPost(request.proxy(), response.proxy());
+
+        assertEquals(400, response.status);
+        assertEquals("application/json", response.contentType);
+        assertTrue(response.body().contains("empty_resume_input"));
+    }
+
+    @Test
+    void recruiterCandidateProfileBlocksUnauthorizedCandidateAccess() throws Exception {
+        User recruiterUser = new User();
+        recruiterUser.setId(2);
+        recruiterUser.setRole("RECRUITER");
+        HttpSession recSession = proxy(HttpSession.class, (method, args) -> switch (method.getName()) {
+            case "getAttribute" -> "user".equals(args[0]) ? recruiterUser : null;
+            default -> defaultValue(method.getReturnType());
+        });
+
+        RequestCapture request = new RequestCapture("/candidate-profile", recSession);
+        request.parameters.put("userId", "999");
+        ResponseCapture response = new ResponseCapture();
+
+        new RecruiterServlet().doGet(request.proxy(), response.proxy());
+
+        assertEquals(403, response.errorStatus);
+    }
+
+    @Test
+    void adminDeleteCategoryPreventsDeletingReferencedCategory() throws Exception {
+        RequestCapture request = new RequestCapture("/delete-category", sessionFor("ADMIN"));
+        request.parameters.put("categoryId", "1");
+        ResponseCapture response = new ResponseCapture();
+
+        new AdminServlet().doPost(request.proxy(), response.proxy());
+
+        assertEquals(CONTEXT_PATH + "/admin-dashboard.jsp?msg=category_in_use#categories", response.redirect);
+    }
+
+    @Test
+    void careerFeatureServletDownloadsPdfAnalysisReportForOwner() throws Exception {
+        User seeker = new User();
+        seeker.setId(4);
+        seeker.setName("Alex Johnson");
+        seeker.setRole("JOB_SEEKER");
+        HttpSession session = proxy(HttpSession.class, (method, args) ->
+                "getAttribute".equals(method.getName()) && "user".equals(args[0]) ? seeker : defaultValue(method.getReturnType()));
+
+        RequestCapture request = new RequestCapture("/download-analysis-pdf", session);
+        request.parameters.put("id", "1");
+        ResponseCapture response = new ResponseCapture();
+
+        new CareerFeatureServlet().doGet(request.proxy(), response.proxy());
+
+        assertEquals("application/pdf", response.contentType);
+        assertTrue(response.contentDisposition.contains("ats_report_1.pdf"));
+        assertTrue(response.body().startsWith("%PDF-1.4"));
+    }
+
     private static HttpSession sessionFor(String role) {
         User user = new User();
         user.setRole(role);
@@ -200,12 +263,16 @@ class RemainingControllersTest {
         private String contentType;
         private String contentTypeBeforeFallback;
         private String contentDisposition;
+        private int status;
+        private int errorStatus;
         private final StringWriter writer = new StringWriter();
 
         private HttpServletResponse proxy() {
             return RemainingControllersTest.proxy(HttpServletResponse.class, (method, args) -> {
                 switch (method.getName()) {
                     case "sendRedirect" -> redirect = (String) args[0];
+                    case "setStatus" -> status = (Integer) args[0];
+                    case "sendError" -> errorStatus = (Integer) args[0];
                     case "setContentType" -> {
                         if (contentType == null) contentTypeBeforeFallback = (String) args[0];
                         contentType = (String) args[0];

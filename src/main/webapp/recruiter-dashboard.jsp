@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="com.careerconnect.service.RecruiterService, com.careerconnect.service.JobService, com.careerconnect.service.AuthService, com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
+<%@ page import="com.careerconnect.model.*, com.careerconnect.util.SecurityUtil, java.util.*"%>
 <%
     String ctx = request.getContextPath();
     User user = (User) session.getAttribute("user");
@@ -8,26 +8,30 @@
         return;
     }
 
-    RecruiterService recruiterService = new RecruiterService();
-    JobService jobService = new JobService();
-    AuthService authService = new AuthService();
-
-    Recruiter recProfile = authService.getRecruiterProfile(user.getId());
-    int recruiterId = (recProfile != null) ? recProfile.getId() : 1;
-    int companyId = (recProfile != null) ? recProfile.getCompanyId() : 1;
-    session.setAttribute("recruiterId", recruiterId);
-    session.setAttribute("companyId", companyId);
-    String recStatus = (recProfile != null && recProfile.getStatus() != null) ? recProfile.getStatus() : "APPROVED";
-
-    Company company = recruiterService.getCompany(companyId);
-    List<Job> myJobs = recruiterService.getMyJobs(recruiterId);
-    List<Application> applicants = recruiterService.getApplicants(recruiterId);
-    List<Interview> interviews = recruiterService.getMyInterviews(recruiterId);
-    List<Category> categories = jobService.getAllCategories();
-    Map<String, Object> analytics = recruiterService.getRecruiterAnalytics(recruiterId);
+    String recStatus = (String) request.getAttribute("recruiterStatus");
+    if (recStatus == null) recStatus = "PENDING";
+    Company company = (Company) request.getAttribute("company");
+    @SuppressWarnings("unchecked")
+    List<Job> myJobs = (List<Job>) request.getAttribute("myJobs");
+    if (myJobs == null) myJobs = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Application> applicants = (List<Application>) request.getAttribute("applicants");
+    if (applicants == null) applicants = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Interview> interviews = (List<Interview>) request.getAttribute("interviews");
+    if (interviews == null) interviews = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    List<Category> categories = (List<Category>) request.getAttribute("categories");
+    if (categories == null) categories = Collections.emptyList();
+    @SuppressWarnings("unchecked")
+    Map<String, Object> analytics = (Map<String, Object>) request.getAttribute("analytics");
+    if (analytics == null) analytics = Collections.emptyMap();
     @SuppressWarnings("unchecked")
     Map<String, Integer> statusBreakdown = (Map<String, Integer>) analytics.get("statusBreakdown");
 
+    List<String> workflowStatuses = Arrays.asList(
+            "APPLIED", "UNDER_REVIEW", "SHORTLISTED", "INTERVIEW_SCHEDULED", "SELECTED", "ACCEPTED", "REJECTED", "OFFER_RELEASED"
+    );
     String csrfToken = SecurityUtil.getOrCreateCsrfToken(session);
 %>
 <!DOCTYPE html>
@@ -140,7 +144,15 @@
                         <div style="font-weight: 600;"><%= SecurityUtil.h(app.getApplicantName()) %></div>
                         <div style="font-size: 12px; color: var(--text-muted);"><%= SecurityUtil.h(app.getApplicantEmail()) %> &bull; <%= SecurityUtil.h(app.getApplicantPhone()) %></div>
                       </td>
-                      <td style="font-weight: 500;"><%= SecurityUtil.h(app.getJobTitle()) %></td>
+                      <td style="font-weight: 500;">
+                        <%= SecurityUtil.h(app.getJobTitle()) %>
+                        <% if (app.getCoverLetter() != null && !app.getCoverLetter().isBlank()) { %>
+                          <details style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">
+                            <summary style="cursor: pointer; color: var(--primary);">Cover Letter</summary>
+                            <p style="margin-top: 4px; font-weight: 400;"><%= SecurityUtil.h(app.getCoverLetter()) %></p>
+                          </details>
+                        <% } %>
+                      </td>
                       <td><span class="tag tag-primary"><%= app.getAiScore() %>/100</span></td>
                       <td>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
@@ -159,7 +171,7 @@
                             <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                             <input type="hidden" name="applicationId" value="<%= app.getId() %>">
                             <select name="status" class="form-control" style="padding: 5px 8px; font-size: 12.5px; min-width: 155px;">
-                              <% for (String wf : RecruiterService.WORKFLOW_STATUSES) { %>
+                              <% for (String wf : workflowStatuses) { %>
                                 <option value="<%= wf %>" <%= wf.equals(st) ? "selected" : "" %>><%= wf.replace("_", " ") %></option>
                               <% } %>
                             </select>
@@ -212,8 +224,16 @@
                           <div style="font-size: 12px; color: var(--success); margin-top: 4px;"><%= SecurityUtil.h(iv.getFeedbackSummary()) %></div>
                         <% } %>
                       </td>
-                      <td>
-                        <button type="button" onclick="openFeedbackModal(<%= iv.getId() %>, '<%= SecurityUtil.h(iv.getCandidateName()) %>')" class="btn btn-outline btn-sm">📝 Add Feedback</button>
+                      <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" onclick="openFeedbackModal(<%= iv.getId() %>, '<%= SecurityUtil.h(iv.getCandidateName()) %>')" class="btn btn-outline btn-sm">📝 Feedback</button>
+                        <% if (!"CANCELLED".equalsIgnoreCase(iv.getStatus())) { %>
+                          <form action="<%= ctx %>/recruiter/interview-status" method="POST" style="display: inline;" onsubmit="return confirm('Cancel this scheduled interview?');">
+                            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                            <input type="hidden" name="interviewId" value="<%= iv.getId() %>">
+                            <input type="hidden" name="status" value="CANCELLED">
+                            <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                          </form>
+                        <% } %>
                       </td>
                     </tr>
                   <% } %>
@@ -255,11 +275,12 @@
                       data-sal="<%= SecurityUtil.h(job.getSalaryRange()) %>"
                       data-exp="<%= SecurityUtil.h(job.getExperienceLevel()) %>"
                       data-skills="<%= SecurityUtil.h(job.getSkillsCsv()) %>"
+                      data-deadline="<%= SecurityUtil.h(job.getDeadline()) %>"
                       data-desc="<%= SecurityUtil.h(job.getDescription()) %>"
                       data-req="<%= SecurityUtil.h(job.getRequirements()) %>"
                       data-featured="<%= job.isFeatured() %>">✏️ Edit</button>
 
-                    <form action="<%= ctx %>/jobs/status" method="POST" style="display: inline;">
+                    <form action="<%= ctx %>/jobs/status" method="POST" style="display: inline;" onsubmit="<%= "ACTIVE".equals(job.getStatus()) ? "return confirm('Close this job posting? Candidates will no longer be able to apply.');" : "return true;" %>">
                       <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                       <input type="hidden" name="jobId" value="<%= job.getId() %>">
                       <input type="hidden" name="status" value="<%= "ACTIVE".equals(job.getStatus()) ? "CLOSED" : "ACTIVE" %>">
@@ -311,11 +332,17 @@
                 </div>
               </div>
               <div class="form-group">
+                <label class="form-label">Company Logo Filename</label>
+                <input type="text" name="logo" value="<%= SecurityUtil.h(company.getLogo()) %>" class="form-control" placeholder="e.g. techcorp_logo.png">
+              </div>
+              <div class="form-group">
                 <label class="form-label">Company Description</label>
                 <textarea name="description" class="form-control" rows="3"><%= SecurityUtil.h(company.getDescription()) %></textarea>
               </div>
               <button type="submit" class="btn btn-primary">Save Company Profile</button>
             </form>
+          <% } else { %>
+            <div class="empty-state">Company profile record not linked yet. Contact Platform Admin.</div>
           <% } %>
         </div>
 
@@ -357,8 +384,9 @@
         </div>
         <div class="grid grid-2">
           <div class="form-group"><label class="form-label">Experience Level</label><input type="text" name="experienceLevel" class="form-control" placeholder="Entry Level (Freshers)" required></div>
-          <div class="form-group"><label class="form-label">Required Skills (comma-separated)</label><input type="text" name="skillsCsv" class="form-control" placeholder="Java, Spring Boot, MySQL, React"></div>
+          <div class="form-group"><label class="form-label">Application Deadline</label><input type="date" name="deadline" class="form-control"></div>
         </div>
+        <div class="form-group"><label class="form-label">Required Skills (comma-separated)</label><input type="text" name="skillsCsv" class="form-control" placeholder="Java, Spring Boot, MySQL, React"></div>
         <div class="form-group"><label class="form-label">Job Description</label><textarea name="description" class="form-control" rows="3" required></textarea></div>
         <div class="form-group"><label class="form-label">Requirements &amp; Eligibility</label><textarea name="requirements" class="form-control" rows="3" required></textarea></div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="featured" id="postFeat"><label for="postFeat">Mark as Featured Placement Drive</label></div>
@@ -405,8 +433,9 @@
         </div>
         <div class="grid grid-2">
           <div class="form-group"><label class="form-label">Experience Level</label><input type="text" name="experienceLevel" id="editJobExp" class="form-control" required></div>
-          <div class="form-group"><label class="form-label">Required Skills</label><input type="text" name="skillsCsv" id="editJobSkills" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Application Deadline</label><input type="date" name="deadline" id="editJobDeadline" class="form-control"></div>
         </div>
+        <div class="form-group"><label class="form-label">Required Skills</label><input type="text" name="skillsCsv" id="editJobSkills" class="form-control"></div>
         <div class="form-group"><label class="form-label">Job Description</label><textarea name="description" id="editJobDesc" class="form-control" rows="3" required></textarea></div>
         <div class="form-group"><label class="form-label">Requirements</label><textarea name="requirements" id="editJobReq" class="form-control" rows="3" required></textarea></div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="featured" id="editJobFeat"><label for="editJobFeat">Featured Job</label></div>
@@ -508,6 +537,7 @@
       document.getElementById('editJobLoc').value = btn.getAttribute('data-loc');
       document.getElementById('editJobSal').value = btn.getAttribute('data-sal');
       document.getElementById('editJobExp').value = btn.getAttribute('data-exp');
+      document.getElementById('editJobDeadline').value = btn.getAttribute('data-deadline') || '';
       document.getElementById('editJobSkills').value = btn.getAttribute('data-skills') || '';
       document.getElementById('editJobDesc').value = btn.getAttribute('data-desc');
       document.getElementById('editJobReq').value = btn.getAttribute('data-req');
@@ -539,14 +569,21 @@
           const edu = (data.education || []).map(e => `<li><strong>${escapeHtmlClient(e.degree)}</strong> — ${escapeHtmlClient(e.institution)} (${escapeHtmlClient(e.grade || '')})</li>`).join('');
           const proj = (data.projects || []).map(p => `<li><strong>${escapeHtmlClient(p.title)}</strong> (${escapeHtmlClient(p.techStack || '')})<br/><small>${escapeHtmlClient(p.description || '')}</small></li>`).join('');
           const exp = (data.experience || []).map(ex => `<li><strong>${escapeHtmlClient(ex.title)}</strong> at ${escapeHtmlClient(ex.companyName)} (${escapeHtmlClient(ex.startDate || '')} - ${escapeHtmlClient(ex.endDate || '')})</li>`).join('');
+          const certs = (data.certifications || []).map(c => `<li><strong>${escapeHtmlClient(c.name)}</strong> — ${escapeHtmlClient(c.issuingOrg || '')}</li>`).join('');
+          const links = [
+            u.linkedinUrl ? `<a href="${escapeHtmlClient(u.linkedinUrl)}" target="_blank" rel="noopener">LinkedIn &rarr;</a>` : '',
+            u.githubUrl ? `<a href="${escapeHtmlClient(u.githubUrl)}" target="_blank" rel="noopener">GitHub &rarr;</a>` : ''
+          ].filter(Boolean).join(' &bull; ');
           body.innerHTML = `
             <h4 style="font-size:19px;">${escapeHtmlClient(u.name || '')}</h4>
-            <p style="color:var(--text-muted);font-size:13.5px;margin-bottom:10px;">${escapeHtmlClient(u.headline || '')} &bull; ${escapeHtmlClient(u.email || '')} &bull; ${escapeHtmlClient(u.phone || '')}</p>
+            <p style="color:var(--text-muted);font-size:13.5px;margin-bottom:6px;">${escapeHtmlClient(u.headline || '')} &bull; ${escapeHtmlClient(u.email || '')} &bull; ${escapeHtmlClient(u.phone || '')}</p>
+            ${links ? `<p style="font-size:13px;margin-bottom:10px;">${links}</p>` : ''}
             <p style="font-size:13.5px;margin-bottom:12px;">${escapeHtmlClient(u.bio || '')}</p>
             <div style="margin-bottom:12px;"><strong>Skills:</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${skills || 'None listed'}</div></div>
             <div style="margin-bottom:12px;"><strong>Education:</strong><ul style="padding-left:18px;font-size:13.5px;">${edu || '<li>None listed</li>'}</ul></div>
             <div style="margin-bottom:12px;"><strong>Experience:</strong><ul style="padding-left:18px;font-size:13.5px;">${exp || '<li>None listed</li>'}</ul></div>
-            <div><strong>Projects:</strong><ul style="padding-left:18px;font-size:13.5px;">${proj || '<li>None listed</li>'}</ul></div>
+            <div style="margin-bottom:12px;"><strong>Projects:</strong><ul style="padding-left:18px;font-size:13.5px;">${proj || '<li>None listed</li>'}</ul></div>
+            <div><strong>Certifications:</strong><ul style="padding-left:18px;font-size:13.5px;">${certs || '<li>None listed</li>'}</ul></div>
           `;
         })
         .catch(() => { body.textContent = 'Failed to load candidate profile.'; });

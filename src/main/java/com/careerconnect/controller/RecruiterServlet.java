@@ -1,6 +1,7 @@
 package com.careerconnect.controller;
 
 import com.careerconnect.model.*;
+import com.careerconnect.service.AuthService;
 import com.careerconnect.service.RecruiterService;
 import com.careerconnect.util.SecurityUtil;
 import com.google.gson.Gson;
@@ -21,7 +22,18 @@ public class RecruiterServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private final RecruiterService recruiterService = new RecruiterService();
+    private final AuthService authService = new AuthService();
     private final Gson gson = new Gson();
+
+    private Recruiter resolveRecruiter(HttpSession session, User user) {
+        Recruiter rec = authService.getRecruiterProfile(user.getId());
+        if (rec != null) {
+            session.setAttribute("recruiterId", rec.getId());
+            session.setAttribute("companyId", rec.getCompanyId());
+            session.setAttribute("recruiterStatus", rec.getStatus());
+        }
+        return rec;
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -34,8 +46,12 @@ public class RecruiterServlet extends HttpServlet {
             return;
         }
 
-        Integer recruiterIdObj = (Integer) session.getAttribute("recruiterId");
-        int recruiterId = recruiterIdObj != null ? recruiterIdObj : 1;
+        Recruiter rec = resolveRecruiter(session, user);
+        if (rec == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
+            return;
+        }
+        int recruiterId = rec.getId();
 
         if ("/export-applicants".equals(path)) {
             String csv = recruiterService.exportApplicantsCsv(recruiterId);
@@ -44,19 +60,19 @@ public class RecruiterServlet extends HttpServlet {
             PrintWriter out = response.getWriter();
             out.print(csv);
             out.flush();
+        } else if ("/analytics".equals(path)) {
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            PrintWriter out = response.getWriter();
+            out.print(gson.toJson(recruiterService.getRecruiterAnalytics(recruiterId)));
+            out.flush();
         } else if ("/candidate-profile".equals(path)) {
-            int candidateId = Integer.parseInt(request.getParameter("userId"));
-            Map<String, Object> profile = recruiterService.getCandidateFullView(candidateId);
-            // Strip sensitive password before returning JSON
-            if (profile.get("user") instanceof User) {
-                User orig = (User) profile.get("user");
-                User safe = new User(orig.getId(), orig.getName(), orig.getEmail(), "", orig.getPhone(), orig.getRole(), orig.getBio(), orig.getProfilePic(), orig.getCreatedAt());
-                safe.setHeadline(orig.getHeadline());
-                safe.setLocation(orig.getLocation());
-                safe.setLinkedinUrl(orig.getLinkedinUrl());
-                safe.setGithubUrl(orig.getGithubUrl());
-                profile.put("user", safe);
+            int candidateId = SecurityUtil.parsePositiveInt(request.getParameter("userId"), 0);
+            if (candidateId <= 0 || !recruiterService.canViewCandidate(recruiterId, candidateId)) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Not authorized for this candidate profile.");
+                return;
             }
+            Map<String, Object> profile = recruiterService.getCandidateFullView(candidateId);
             response.setContentType("application/json");
             response.setCharacterEncoding("UTF-8");
             PrintWriter out = response.getWriter();
@@ -81,21 +97,34 @@ public class RecruiterServlet extends HttpServlet {
         }
 
         String clientIp = SecurityUtil.getClientIp(request);
-        Integer recruiterIdObj = (Integer) session.getAttribute("recruiterId");
-        int recruiterId = recruiterIdObj != null ? recruiterIdObj : 1;
+        Recruiter rec = resolveRecruiter(session, user);
+        if (rec == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp?msg=unauthorized");
+            return;
+        }
+        int recruiterId = rec.getId();
+
+        if ("/company/update".equals(path)) {
+            updateCompany(request, response, rec.getCompanyId(), user.getId(), clientIp);
+            return;
+        }
+        if (!"APPROVED".equalsIgnoreCase(rec.getStatus())) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=recruiter_unapproved");
+            return;
+        }
 
         switch (path) {
             case "/update-application":
-                updateApplicationStatus(request, response, user.getId(), clientIp);
+                updateApplicationStatus(request, response, recruiterId, user.getId(), clientIp);
                 break;
             case "/schedule-interview":
                 scheduleInterview(request, response, recruiterId, user.getId(), clientIp);
                 break;
+            case "/interview-status":
+                updateInterviewStatus(request, response, recruiterId, user.getId(), clientIp);
+                break;
             case "/interview-feedback":
                 submitInterviewFeedback(request, response, recruiterId, user.getId(), clientIp);
-                break;
-            case "/company/update":
-                updateCompany(request, response, session, user.getId(), clientIp);
                 break;
             default:
                 response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp");
@@ -103,40 +132,46 @@ public class RecruiterServlet extends HttpServlet {
         }
     }
 
-    private void updateApplicationStatus(HttpServletRequest request, HttpServletResponse response, int actorUserId, String clientIp)
+    private void updateApplicationStatus(HttpServletRequest request, HttpServletResponse response, int recruiterId, int actorUserId, String clientIp)
             throws IOException {
-        int appId = Integer.parseInt(request.getParameter("applicationId"));
+        int appId = SecurityUtil.parsePositiveInt(request.getParameter("applicationId"), 0);
         String status = request.getParameter("status");
-        String notes = request.getParameter("notes");
+        String notes = SecurityUtil.nonNull(request.getParameter("notes"));
 
-        if (recruiterService.updateApplicationStatus(appId, status, notes, actorUserId, clientIp)) {
+        if (appId > 0 && recruiterService.updateApplicationStatusForRecruiter(recruiterId, appId, status, notes, actorUserId, clientIp)) {
             response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=status_updated");
         } else {
-            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=error");
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action");
         }
     }
 
     private void scheduleInterview(HttpServletRequest request, HttpServletResponse response, int recruiterId, int actorUserId, String clientIp)
             throws IOException {
-        int applicationId = Integer.parseInt(request.getParameter("applicationId"));
-        String scheduledAtStr = request.getParameter("scheduledAt"); // yyyy-MM-ddTHH:mm
+        int applicationId = SecurityUtil.parsePositiveInt(request.getParameter("applicationId"), 0);
+        String scheduledAtStr = SecurityUtil.nonNull(request.getParameter("scheduledAt")); // yyyy-MM-ddTHH:mm
         String mode = request.getParameter("mode");
         String meetingLink = SecurityUtil.nonNull(request.getParameter("meetingLink"));
         String location = SecurityUtil.nonNull(request.getParameter("location"));
         String notes = SecurityUtil.nonNull(request.getParameter("notes"));
 
+        if (!SecurityUtil.isSafeUrl(meetingLink)) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=invalid_url#interviews");
+            return;
+        }
+
         Timestamp scheduledTs;
         try {
-            scheduledTs = Timestamp.valueOf(LocalDateTime.parse(scheduledAtStr));
+            scheduledTs = Timestamp.valueOf(LocalDateTime.parse(scheduledAtStr.replace(" ", "T")));
         } catch (Exception e) {
-            scheduledTs = new Timestamp(System.currentTimeMillis() + 24L * 3600L * 1000L);
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=invalid_date#interviews");
+            return;
         }
 
         Interview iv = new Interview();
         iv.setApplicationId(applicationId);
         iv.setRecruiterId(recruiterId);
         iv.setScheduledAt(scheduledTs);
-        iv.setMode(mode != null ? mode : "VIDEO");
+        iv.setMode(mode != null && !mode.isBlank() ? mode : "VIDEO");
         iv.setMeetingLink(meetingLink);
         iv.setLocation(location);
         iv.setNotes(notes);
@@ -144,33 +179,66 @@ public class RecruiterServlet extends HttpServlet {
         if (recruiterService.scheduleInterview(iv, actorUserId, clientIp)) {
             response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=interview_scheduled#interviews");
         } else {
-            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=error");
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action");
+        }
+    }
+
+    private void updateInterviewStatus(HttpServletRequest request, HttpServletResponse response, int recruiterId, int actorUserId, String clientIp)
+            throws IOException {
+        int interviewId = SecurityUtil.parsePositiveInt(request.getParameter("interviewId"), 0);
+        String status = SecurityUtil.nonNull(request.getParameter("status"));
+        String scheduledAtStr = SecurityUtil.nonNull(request.getParameter("scheduledAt"));
+        String notes = request.getParameter("notes");
+
+        Timestamp newTs = null;
+        if (!scheduledAtStr.isEmpty()) {
+            try {
+                newTs = Timestamp.valueOf(LocalDateTime.parse(scheduledAtStr.replace(" ", "T")));
+            } catch (Exception ignored) {
+                response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=invalid_date#interviews");
+                return;
+            }
+        }
+        if (interviewId > 0 && recruiterService.updateInterviewStatusOrReschedule(interviewId, recruiterId, newTs,
+                request.getParameter("mode"), request.getParameter("meetingLink"), request.getParameter("location"),
+                status, notes, actorUserId, clientIp)) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=status_updated#interviews");
+        } else {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action#interviews");
         }
     }
 
     private void submitInterviewFeedback(HttpServletRequest request, HttpServletResponse response, int recruiterId, int actorUserId, String clientIp)
             throws IOException {
         InterviewFeedback fb = new InterviewFeedback();
-        fb.setInterviewId(Integer.parseInt(request.getParameter("interviewId")));
+        fb.setInterviewId(SecurityUtil.parsePositiveInt(request.getParameter("interviewId"), 0));
         fb.setRecruiterId(recruiterId);
-        fb.setRating(Integer.parseInt(request.getParameter("rating")));
-        fb.setTechnicalScore(Integer.parseInt(request.getParameter("technicalScore")));
-        fb.setCommunicationScore(Integer.parseInt(request.getParameter("communicationScore")));
-        fb.setRecommendation(request.getParameter("recommendation"));
+        fb.setRating(SecurityUtil.parsePositiveInt(request.getParameter("rating"), 4));
+        fb.setTechnicalScore(SecurityUtil.parsePositiveInt(request.getParameter("technicalScore"), 4));
+        fb.setCommunicationScore(SecurityUtil.parsePositiveInt(request.getParameter("communicationScore"), 4));
+        fb.setRecommendation(SecurityUtil.nonNull(request.getParameter("recommendation")));
         fb.setFeedbackText(SecurityUtil.nonNull(request.getParameter("feedbackText")));
 
-        recruiterService.submitInterviewFeedback(fb, actorUserId, clientIp);
-        response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=feedback_saved#interviews");
+        if (fb.getInterviewId() > 0 && recruiterService.submitInterviewFeedback(fb, actorUserId, clientIp)) {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=feedback_saved#interviews");
+        } else {
+            response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=unauthorized_action#interviews");
+        }
     }
 
-    private void updateCompany(HttpServletRequest request, HttpServletResponse response, HttpSession session, int actorUserId, String clientIp)
+    private void updateCompany(HttpServletRequest request, HttpServletResponse response, int cid, int actorUserId, String clientIp)
             throws IOException {
-        Integer companyId = (Integer) session.getAttribute("companyId");
-        int cid = (companyId != null) ? companyId : 1;
         Company c = recruiterService.getCompany(cid);
         if (c != null) {
+            String website = SecurityUtil.nonNull(request.getParameter("website"));
+            if (!SecurityUtil.isSafeUrl(website)) {
+                response.sendRedirect(request.getContextPath() + "/recruiter-dashboard.jsp?msg=invalid_url#company");
+                return;
+            }
             c.setName(SecurityUtil.nonNull(request.getParameter("name")));
-            c.setWebsite(SecurityUtil.nonNull(request.getParameter("website")));
+            c.setWebsite(website);
+            String logo = SecurityUtil.nonNull(request.getParameter("logo"));
+            if (!logo.isEmpty()) c.setLogo(SecurityUtil.sanitizeFilename(logo));
             c.setLocation(SecurityUtil.nonNull(request.getParameter("location")));
             c.setIndustry(SecurityUtil.nonNull(request.getParameter("industry")));
             c.setDescription(SecurityUtil.nonNull(request.getParameter("description")));
