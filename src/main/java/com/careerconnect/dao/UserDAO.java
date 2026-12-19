@@ -1,15 +1,14 @@
 package com.careerconnect.dao;
 
 import com.careerconnect.model.*;
+import com.careerconnect.util.DemoAccountInitializer;
 import com.careerconnect.util.PasswordUtil;
+import com.careerconnect.util.SecurityUtil;
 
 import java.sql.*;
 import java.util.*;
 
 public class UserDAO {
-
-    // BCrypt hash for "password123"
-    private static final String SEED_BCRYPT_HASH = "$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m";
 
     private static final List<User> mockUsers = new ArrayList<>();
     private static final List<Education> mockEducations = new ArrayList<>();
@@ -26,39 +25,55 @@ public class UserDAO {
     }
 
     static {
-        User u1 = new User(1, "System Administrator", "admin@careerconnect.ai", SEED_BCRYPT_HASH, "9876543210", "ADMIN", "CareerConnect AI System Administrator", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        // Initialize each fallback demo user with its own unique unguessable runtime BCrypt hash.
+        // Local dev credentials are supplied exclusively via environment variables / DemoAccountInitializer.
+        User u1 = new User(1, "System Administrator", "admin@careerconnect.ai",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543210", "ADMIN", "CareerConnect AI System Administrator", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u1.setHeadline("Platform Administrator");
         u1.setLocation("Bangalore, India");
         mockUsers.add(u1);
 
-        User u2 = new User(2, "TechCorp Recruiter", "recruiter@techcorp.com", SEED_BCRYPT_HASH, "9876543211", "RECRUITER", "Senior Technical Recruiter at TechCorp Innovations", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        User u2 = new User(2, "TechCorp Recruiter", "recruiter@techcorp.com",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543211", "RECRUITER", "Senior Technical Recruiter at TechCorp Innovations", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u2.setHeadline("Lead Technical Recruiter");
         u2.setLocation("Bangalore, India");
         mockUsers.add(u2);
 
-        User u3 = new User(3, "GlobalSoft HR", "hr@globalsoft.com", SEED_BCRYPT_HASH, "9876543212", "RECRUITER", "Campus Placement Manager at GlobalSoft", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        User u3 = new User(3, "GlobalSoft HR", "hr@globalsoft.com",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543212", "RECRUITER", "Campus Placement Manager at GlobalSoft", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u3.setHeadline("Campus Placement Manager");
         u3.setLocation("Hyderabad, India");
         mockUsers.add(u3);
 
-        User u4 = new User(4, "Alex Johnson", "alex.student@college.edu", SEED_BCRYPT_HASH, "9876543213", "JOB_SEEKER", "Final year Computer Science student specializing in Java & React Web Dev", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        User u4 = new User(4, "Alex Johnson", "alex.student@college.edu",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543213", "JOB_SEEKER", "Final year Computer Science student specializing in Java & React Web Dev", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u4.setHeadline("Aspiring Java Full-Stack Developer");
         u4.setLocation("Bangalore, India");
         u4.setLinkedinUrl("https://linkedin.com/in/alexjohnson-dev");
         u4.setGithubUrl("https://github.com/alexjohnson-dev");
         mockUsers.add(u4);
 
-        User u5 = new User(5, "Sarah Miller", "sarah.m@college.edu", SEED_BCRYPT_HASH, "9876543214", "JOB_SEEKER", "Data Science & AI enthusiast looking for Entry-Level roles", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        User u5 = new User(5, "Sarah Miller", "sarah.m@college.edu",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543214", "JOB_SEEKER", "Data Science & AI enthusiast looking for Entry-Level roles", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u5.setHeadline("B.Tech AI & Data Science Final Year");
         u5.setLocation("Pune, India");
         u5.setLinkedinUrl("https://linkedin.com/in/sarahmiller-ai");
         u5.setGithubUrl("https://github.com/sarahmiller-ai");
         mockUsers.add(u5);
 
-        User u6 = new User(6, "Nexus Talent Lead", "talent@nexusai.com", SEED_BCRYPT_HASH, "9876543215", "RECRUITER", "AI Research Hiring Manager at Nexus AI Labs", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
+        User u6 = new User(6, "Nexus Talent Lead", "talent@nexusai.com",
+                PasswordUtil.hashPassword(PasswordUtil.generateStrongPassword(18)),
+                "9876543215", "RECRUITER", "AI Research Hiring Manager at Nexus AI Labs", "default_avatar.png", new Timestamp(System.currentTimeMillis()));
         u6.setHeadline("AI Talent Acquisition Lead");
         u6.setLocation("Pune, India");
         mockUsers.add(u6);
+
+        DemoAccountInitializer.applyMockConfiguredPasswords(mockUsers);
 
         Education edu4 = new Education();
         edu4.setId(1); edu4.setUserId(4); edu4.setDegree("B.Tech in Computer Science");
@@ -130,6 +145,10 @@ public class UserDAO {
 
         mockUserSkills.put(4, new ArrayList<>(Arrays.asList("Java", "React", "MySQL", "HTML/CSS/JS", "Servlets & JSP", "Git")));
         mockUserSkills.put(5, new ArrayList<>(Arrays.asList("Python", "Machine Learning", "Data Analysis", "MySQL", "Tableau")));
+    }
+
+    public static void refreshConfiguredDemoPasswords() {
+        DemoAccountInitializer.applyMockConfiguredPasswords(mockUsers);
     }
 
     public User authenticateUser(String email, String password) {
@@ -364,8 +383,60 @@ public class UserDAO {
         return false;
     }
 
+    public boolean verifyUserPassword(int userId, String plainPassword) {
+        if (userId <= 0 || plainPassword == null || plainPassword.isEmpty()) return false;
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT password, is_active FROM users WHERE id = ?")) {
+                ps.setInt(1, userId);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) {
+                    return rs.getBoolean("is_active") && PasswordUtil.verifyPassword(plainPassword, rs.getString("password"));
+                }
+                return false;
+            } catch (SQLException e) {
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (User u : mockUsers) {
+            if (u.getId() == userId && u.isActive()) {
+                return PasswordUtil.verifyPassword(plainPassword, u.getPassword());
+            }
+        }
+        return false;
+    }
+
+    public boolean updateUserPassword(int userId, String newPlainPassword) {
+        if (userId <= 0 || !SecurityUtil.isValidPassword(newPlainPassword)) return false;
+        String hashed = PasswordUtil.hashPassword(newPlainPassword);
+        Connection conn = DBConnection.getConnection();
+        if (conn != null) {
+            String sql = "UPDATE users SET password = ?, failed_login_attempts = 0, locked_until = NULL WHERE id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, hashed);
+                ps.setInt(2, userId);
+                return ps.executeUpdate() > 0;
+            } catch (SQLException e) {
+                return false;
+            } finally {
+                DBConnection.closeConnection(conn);
+            }
+        }
+        for (User u : mockUsers) {
+            if (u.getId() == userId) {
+                u.setPassword(hashed);
+                u.setFailedLoginAttempts(0);
+                u.setLockedUntil(null);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean resetPassword(String email, String newPassword) {
-        if (email == null || newPassword == null) return false;
+        if (email == null || !SecurityUtil.isValidPassword(newPassword)) return false;
         String hashed = PasswordUtil.hashPassword(newPassword);
         Connection conn = DBConnection.getConnection();
         if (conn != null) {
@@ -375,7 +446,7 @@ public class UserDAO {
                 pstmt.setString(2, email.trim());
                 return pstmt.executeUpdate() > 0;
             } catch (SQLException e) {
-                e.printStackTrace();
+                return false;
             } finally {
                 DBConnection.closeConnection(conn);
             }
@@ -384,6 +455,8 @@ public class UserDAO {
         for (User u : mockUsers) {
             if (u.getEmail().equalsIgnoreCase(email.trim())) {
                 u.setPassword(hashed);
+                u.setFailedLoginAttempts(0);
+                u.setLockedUntil(null);
                 return true;
             }
         }

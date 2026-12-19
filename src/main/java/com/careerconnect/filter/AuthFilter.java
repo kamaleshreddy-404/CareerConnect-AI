@@ -12,7 +12,7 @@ import java.io.IOException;
     "/user-dashboard.jsp", "/recruiter-dashboard.jsp", "/admin-dashboard.jsp", "/profile.jsp",
     "/career-guidance.jsp", "/resume-analyzer.jsp", "/recommendations.jsp",
     "/skill-gap.jsp", "/interview-prep.jsp", "/saved-jobs.jsp",
-    "/seeker/*", "/recruiter/*", "/admin/*", "/career/*", "/download-resume", "/view-resume"
+    "/seeker/*", "/recruiter/*", "/admin/*", "/career/*", "/auth/change-password", "/download-resume", "/view-resume"
 })
 public class AuthFilter implements Filter {
 

@@ -3,11 +3,19 @@ package com.careerconnect.util;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.io.File;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class SecurityUtil {
     public static final String CSRF_SESSION_KEY = "csrfToken";
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final Set<String> WEAK_PASSWORDS = Set.of(
+            "password", "password123", "password123!", "pass@123", "p@ssword1",
+            "12345678", "123456789", "qwerty123", "qwerty@123", "admin123",
+            "admin@123", "welcome123", "welcome@123", "letmein123", "demo1234",
+            "demo@123", "candidate123", "recruiter123", "careerconnect"
+    );
 
     private SecurityUtil() {}
 
@@ -49,7 +57,36 @@ public final class SecurityUtil {
     }
 
     public static boolean isValidPassword(String password) {
-        return password != null && password.length() >= 6 && password.length() <= 128;
+        return getPasswordPolicyError(password) == null;
+    }
+
+    /**
+     * Validates password length, character complexity, and rejects commonly leaked strings.
+     * Returns null when valid, or a descriptive error message otherwise.
+     */
+    public static String getPasswordPolicyError(String password) {
+        if (password == null || password.length() < 8 || password.length() > 128) {
+            return "Password must be between 8 and 128 characters.";
+        }
+        String normalized = password.trim().toLowerCase(Locale.ROOT);
+        if (WEAK_PASSWORDS.contains(normalized)) {
+            return "That password is too common or has appeared in public data breaches. Choose a unique password.";
+        }
+        boolean hasUpper = false;
+        boolean hasLower = false;
+        boolean hasDigit = false;
+        boolean hasSpecial = false;
+        for (int i = 0; i < password.length(); i++) {
+            char c = password.charAt(i);
+            if (Character.isUpperCase(c)) hasUpper = true;
+            else if (Character.isLowerCase(c)) hasLower = true;
+            else if (Character.isDigit(c)) hasDigit = true;
+            else if (!Character.isWhitespace(c)) hasSpecial = true;
+        }
+        if (!hasUpper || !hasLower || !hasDigit || !hasSpecial) {
+            return "Password must include uppercase, lowercase, a digit, and a special character.";
+        }
+        return null;
     }
 
     public static boolean isSafeUrl(String url) {

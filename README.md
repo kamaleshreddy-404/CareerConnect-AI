@@ -135,7 +135,7 @@ CareerConnect AI/
     │   │   ├── dao/                          # DBConnection + 12 JDBC DAOs with PreparedStatements & Transactions
     │   │   ├── filter/                       # SecurityHeaderFilter, AuthFilter, PortalViewFilter
     │   │   ├── model/                        # 23 Domain POJOs / DTOs
-    │   │   └── util/                         # PasswordUtil, SecurityUtil, LoginRateLimiter, PdfTextExtractor, SimplePdfWriter
+    │   │   └── util/                         # PasswordUtil, DemoAccountInitializer, SecurityUtil, LoginRateLimiter, PdfTextExtractor, SimplePdfWriter
     │   └── webapp/
     │       ├── WEB-INF/web.xml               # Jakarta EE 6.0 descriptor, HttpOnly session cookie, welcome files
     │       ├── css/style.css                 # Responsive Dark Navy & Clean White Light CSS variables
@@ -144,7 +144,7 @@ CareerConnect AI/
     │       ├── uploads/resumes/              # Uploaded & sample single-page candidate resume PDFs
     │       ├── *.jsp                         # Dynamic MVC views (zero business logic/DAO calls)
     │       └── *.html                        # Static GitHub Pages UI preview files
-    └── test/java/com/careerconnect/            # 10 JUnit 5 test classes (100 tests)
+    └── test/java/com/careerconnect/            # 10 JUnit 5 test classes (109 tests)
 ```
 
 ---
@@ -180,29 +180,51 @@ mvn clean package
 
 ---
 
-## 🔑 Local Demo Accounts
+## 🔑 Local Demo Account Initialization & Security
 
-> **Security Notice**: These credentials are seeded strictly for local demonstration and JUnit verification (`password123`, stored as BCrypt cost-10 hash `$2a$10$usN4...`). Rotate or remove all seed accounts before deploying to a public environment.
+> **Security Architecture**: Seed records in `schema.sql` contain **distinct, unguessable random BCrypt placeholder hashes** (never weak or shared passwords). Strong password validation (8+ characters including uppercase, lowercase, digit, and special character, rejecting leaked/common passwords) is enforced on registration, password reset, and authenticated password updates (`/auth/change-password`). No credentials are committed to Git or exposed in JSP/HTML/JS.
+
+### Initialize Demo Passwords Locally
+Set **three completely distinct strong passwords** via environment variables before starting Tomcat (or run `scripts/setup-demo-accounts.ps1`):
+
+```powershell
+$env:CAREERCONNECT_DEMO_CANDIDATE_PASSWORD="<unique-strong-candidate-password>"
+$env:CAREERCONNECT_DEMO_RECRUITER_PASSWORD="<unique-strong-recruiter-password>"
+$env:CAREERCONNECT_DEMO_ADMIN_PASSWORD="<unique-strong-admin-password>"
+```
+
+Or run the interactive/random local setup helper (writes only to gitignored `.env.local` and updates MySQL via `DemoAccountInitializer`):
+
+```powershell
+.\scripts\setup-demo-accounts.ps1 -GenerateRandom
+```
+
+On startup (`@WebListener` in `DemoAccountInitializer`) or CLI execution, each account is individually BCrypt-hashed (`cost=10`) with a unique salt in `users`:
 
 | Role | Email | Status / Notes |
 |---|---|---|
 | **System Administrator** | `admin@careerconnect.ai` | Full Admin Control Center (`ADMIN`) |
 | **Recruiter (Approved)** | `recruiter@techcorp.com` | Approved employer — TechCorp Innovations (`RECRUITER`) |
-| **Recruiter (Approved)** | `hr@globalsoft.com` | Approved employer — GlobalSoft Solutions (`RECRUITER`) |
-| **Recruiter (Pending)** | `talent@nexusai.com` | Pending admin verification demo (`RECRUITER`) |
 | **Candidate (CS / Java)** | `alex.student@college.edu` | Candidate portal, AI modules, applications (`JOB_SEEKER`) |
-| **Candidate (AI / Data)** | `sarah.m@college.edu` | Candidate portal & interviews (`JOB_SEEKER`) |
+
+*(Additional seed users such as `hr@globalsoft.com`, `talent@nexusai.com`, and `sarah.m@college.edu` remain safely isolated with unique BCrypt hashes.)*
+
+### Preparing a Clean Chrome Profile for Screen Recording
+1. Create a dedicated Chrome demonstration profile (e.g., **CareerConnect Demo**) separate from your personal Google profile and personal passwords.
+2. Keep **Google Password Manager** and its breach/safety protection **enabled**.
+3. Open **Chrome Settings → Autofill and passwords → Google Password Manager**, delete any legacy saved `localhost` / `github.io` demo entries that used old compromised passwords, and save your new unique strong local credentials (one distinct password per role).
+4. Verify logins cleanly in sequence: Candidate → Dashboard → Logout, Recruiter → Dashboard → Logout, Admin → Dashboard → Logout.
 
 ---
 
 ## ✅ Latest Verified Build & JUnit 5 Test Results
 
-- **Main Java Compilation**: **60** main `.java` files compiled cleanly (`javac --release 17`).
+- **Main Java Compilation**: **61** main `.java` files compiled cleanly (`javac --release 17`).
 - **Test Java Compilation**: **10** test `.java` files compiled cleanly.
 - **JSP MVC Hygiene Check**: **0** DAO or Service instantiations in any `.jsp` file.
 - **JUnit 5 Execution (`junit-platform-console-standalone`)**:
-  - **100** tests found, **100** started, **100** successful, **0** failed, **0** skipped.
-- **WAR Packaging**: `target/CareerConnectAI.war` (`8,584,450` bytes), zero legacy `javax.servlet` references.
+  - **109** tests found, **109** started, **109** successful, **0** failed, **0** skipped.
+- **WAR Packaging**: `target/CareerConnectAI.war` (`8,592,360` bytes), zero legacy `javax.servlet` references.
 
 ---
 

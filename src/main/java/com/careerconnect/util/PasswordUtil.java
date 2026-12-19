@@ -11,36 +11,63 @@ import java.util.Base64;
 public final class PasswordUtil {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int BCRYPT_COST = 10;
+    private static final String UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String LOWER = "abcdefghijkmnopqrstuvwxyz";
+    private static final String DIGITS = "23456789";
+    private static final String SPECIAL = "@#$%!&*?";
+    private static final String ALL = UPPER + LOWER + DIGITS + SPECIAL;
 
     private PasswordUtil() {}
 
     public static String hashPassword(String plainPassword) {
-        if (plainPassword == null) {
-            throw new IllegalArgumentException("Password cannot be null");
+        if (plainPassword == null || plainPassword.isEmpty()) {
+            throw new IllegalArgumentException("Password cannot be empty");
         }
         return BCrypt.hashpw(plainPassword, BCrypt.gensalt(BCRYPT_COST));
     }
 
+    /**
+     * Strictly verifies candidate plaintext against a stored BCrypt hash.
+     * Plaintext or non-BCrypt stored values are rejected unconditionally.
+     */
     public static boolean verifyPassword(String plainPassword, String storedHash) {
-        if (plainPassword == null || storedHash == null || storedHash.isEmpty()) {
+        if (plainPassword == null || plainPassword.isEmpty() || storedHash == null || storedHash.isEmpty()) {
             return false;
         }
-        if (storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$")) {
-            try {
-                return BCrypt.checkpw(plainPassword, storedHash);
-            } catch (IllegalArgumentException e) {
-                return false;
-            }
+        if (!(storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$"))) {
+            return false;
         }
-        // Fallback only for legacy non-hashed records during migration
-        return MessageDigest.isEqual(
-                plainPassword.getBytes(StandardCharsets.UTF_8),
-                storedHash.getBytes(StandardCharsets.UTF_8)
-        );
+        try {
+            return BCrypt.checkpw(plainPassword, storedHash);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public static boolean needsRehash(String storedHash) {
         return storedHash == null || !(storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$"));
+    }
+
+    /**
+     * Generates a high-entropy random password satisfying strong password rules.
+     */
+    public static String generateStrongPassword(int length) {
+        int len = Math.max(12, length);
+        char[] chars = new char[len];
+        chars[0] = UPPER.charAt(RANDOM.nextInt(UPPER.length()));
+        chars[1] = LOWER.charAt(RANDOM.nextInt(LOWER.length()));
+        chars[2] = DIGITS.charAt(RANDOM.nextInt(DIGITS.length()));
+        chars[3] = SPECIAL.charAt(RANDOM.nextInt(SPECIAL.length()));
+        for (int i = 4; i < len; i++) {
+            chars[i] = ALL.charAt(RANDOM.nextInt(ALL.length()));
+        }
+        for (int i = len - 1; i > 0; i--) {
+            int j = RANDOM.nextInt(i + 1);
+            char tmp = chars[i];
+            chars[i] = chars[j];
+            chars[j] = tmp;
+        }
+        return new String(chars);
     }
 
     public static String generateSecureToken() {

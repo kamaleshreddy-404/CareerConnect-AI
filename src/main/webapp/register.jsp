@@ -54,16 +54,16 @@
         </div>
         <div class="grid grid-2">
           <div class="form-group">
-            <label class="form-label">Password (min 6 characters)</label>
+            <label class="form-label">Password (8+ chars, Aa1!)</label>
             <div class="password-wrap">
-              <input type="password" id="candPwd" name="password" minlength="6" class="form-control" placeholder="Create password" required>
+              <input type="password" id="candPwd" name="password" minlength="8" autocomplete="new-password" class="form-control" placeholder="Create strong password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candPwd', this)">Show</button>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Confirm Password</label>
             <div class="password-wrap">
-              <input type="password" id="candConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat password" required>
+              <input type="password" id="candConfirmPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="Repeat password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candConfirmPwd', this)">Show</button>
             </div>
           </div>
@@ -109,16 +109,16 @@
         </div>
         <div class="grid grid-2">
           <div class="form-group">
-            <label class="form-label">Password (min 6 characters)</label>
+            <label class="form-label">Password (8+ chars, Aa1!)</label>
             <div class="password-wrap">
-              <input type="password" id="recPwd" name="password" minlength="6" class="form-control" placeholder="Create password" required>
+              <input type="password" id="recPwd" name="password" minlength="8" autocomplete="new-password" class="form-control" placeholder="Create strong password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recPwd', this)">Show</button>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Confirm Password</label>
             <div class="password-wrap">
-              <input type="password" id="recConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat password" required>
+              <input type="password" id="recConfirmPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="Repeat password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recConfirmPwd', this)">Show</button>
             </div>
           </div>

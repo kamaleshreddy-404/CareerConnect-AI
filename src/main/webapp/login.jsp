@@ -41,7 +41,7 @@
       <form id="loginForm" action="<%= ctx %>/auth/login" method="POST">
         <div class="form-group">
           <label class="form-label">Email Address</label>
-          <input type="email" name="email" value="<%= SecurityUtil.h(rememberedEmail) %>" class="form-control" placeholder="name@college.edu or company.com" required>
+          <input type="email" id="loginEmailInput" name="email" value="<%= SecurityUtil.h(rememberedEmail) %>" autocomplete="email" class="form-control" placeholder="name@college.edu or company.com" required>
         </div>
 
         <div class="form-group">
@@ -50,7 +50,7 @@
             <a href="<%= ctx %>/auth/forgot-password" style="font-size: 13px;">Forgot Password?</a>
           </div>
           <div class="password-wrap">
-            <input type="password" id="loginPasswordInput" name="password" class="form-control" placeholder="Enter password" required>
+            <input type="password" id="loginPasswordInput" name="password" autocomplete="current-password" class="form-control" placeholder="Enter your password" required>
             <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPasswordInput', this)">Show</button>
           </div>
         </div>
@@ -65,15 +65,16 @@
       </form>
 
       <div style="margin-top: 24px; background: var(--bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color);">
-        <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--primary);">🔑 Local Demo Accounts (Seed Password: password123):</h5>
+        <h5 style="font-size: 13px; margin-bottom: 6px; color: var(--primary);">🔑 Role Demo Email Quick-Fill</h5>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Select a demo role to fill its email, then enter the unique strong password configured in your local environment.</p>
         <div style="display: flex; flex-direction: column; gap: 8px;">
-          <button type="button" onclick="loginDemo('alex.student@college.edu', 'password123')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
+          <button type="button" onclick="fillDemoEmail('alex.student@college.edu')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
             👤 Candidate: alex.student@college.edu
           </button>
-          <button type="button" onclick="loginDemo('recruiter@techcorp.com', 'password123')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
+          <button type="button" onclick="fillDemoEmail('recruiter@techcorp.com')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
             🏢 Recruiter: recruiter@techcorp.com
           </button>
-          <button type="button" onclick="loginDemo('admin@careerconnect.ai', 'password123')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
+          <button type="button" onclick="fillDemoEmail('admin@careerconnect.ai')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
             🛡️ Admin: admin@careerconnect.ai
           </button>
         </div>
@@ -87,10 +88,13 @@
 
   <jsp:include page="/includes/footer.jsp" />
   <script>
-    function loginDemo(email, pass) {
-      document.querySelector('#loginForm input[name="email"]').value = email;
-      document.querySelector('#loginForm input[name="password"]').value = pass;
-      document.getElementById('loginForm').submit();
+    function fillDemoEmail(email) {
+      document.getElementById('loginEmailInput').value = email;
+      const pwd = document.getElementById('loginPasswordInput');
+      if (pwd) {
+        pwd.value = '';
+        pwd.focus();
+      }
     }
   </script>
 </body>

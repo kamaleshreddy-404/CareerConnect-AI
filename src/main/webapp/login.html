@@ -64,19 +64,14 @@
         <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 8px;">Log In</button>
       </form>
 
-      <!-- Quick Demo Accounts -->
-      <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border-color); background: var(--bg-subtle); padding: 16px; border-radius: 12px;">
-        <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--primary);">🔑 Quick Demo Accounts (One-Click Log In):</h5>
+      <!-- Static UI Preview Navigation -->
+      <div style="margin-top: 24px; background: var(--bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color);">
+        <h5 style="font-size: 13px; margin-bottom: 6px; color: var(--primary);">👁️ Static UI Portal Preview (GitHub Pages)</h5>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">GitHub Pages previews static layouts only. Deploy on Apache Tomcat 11 + MySQL 8 for BCrypt authentication.</p>
         <div style="display: flex; flex-direction: column; gap: 8px;">
-          <button type="button" onclick="loginDemo('alex.student@college.edu', 'user-dashboard.html')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
-            👤 Candidate: alex.student@college.edu
-          </button>
-          <button type="button" onclick="loginDemo('recruiter@techcorp.com', 'recruiter-dashboard.html')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
-            🏢 Recruiter: recruiter@techcorp.com
-          </button>
-          <button type="button" onclick="loginDemo('admin@careerconnect.ai', 'admin-dashboard.html')" class="btn btn-outline btn-sm" style="justify-content: flex-start;">
-            🛡️ Admin: admin@careerconnect.ai
-          </button>
+          <a href="user-dashboard.html" class="btn btn-outline btn-sm" style="justify-content: flex-start;">👤 Preview Candidate Portal UI</a>
+          <a href="recruiter-dashboard.html" class="btn btn-outline btn-sm" style="justify-content: flex-start;">🏢 Preview Recruiter Portal UI</a>
+          <a href="admin-dashboard.html" class="btn btn-outline btn-sm" style="justify-content: flex-start;">🛡️ Preview Admin Center UI</a>
         </div>
       </div>
 
@@ -96,24 +91,23 @@
   </footer>
 
   <script>
-    function loginDemo(email, targetPage) {
-      document.getElementById('loginEmail').value = email;
-      document.getElementById('loginPass').value = 'password123';
-      showToast('Logged in successfully!', 'success');
-      setTimeout(() => {
-        window.location.href = targetPage;
-      }, 500);
-    }
-
     function handleLoginSubmit() {
-      const email = document.getElementById('loginEmail').value.toLowerCase();
-      if (email.includes('recruiter')) {
-        loginDemo(email, 'recruiter-dashboard.html');
-      } else if (email.includes('admin')) {
-        loginDemo(email, 'admin-dashboard.html');
-      } else {
-        loginDemo(email, 'user-dashboard.html');
+      const email = (document.getElementById('loginEmail').value || '').toLowerCase();
+      const pass = document.getElementById('loginPass').value || '';
+      if (pass.length < 8) {
+        showToast('Enter a valid password (min 8 chars) or deploy Tomcat WAR for live authentication.', 'info');
+        return;
       }
+      showToast('Opening static UI preview for your selected role...', 'info');
+      setTimeout(() => {
+        if (email.includes('recruiter')) {
+          window.location.href = 'recruiter-dashboard.html';
+        } else if (email.includes('admin')) {
+          window.location.href = 'admin-dashboard.html';
+        } else {
+          window.location.href = 'user-dashboard.html';
+        }
+      }, 450);
     }
   </script>
 </body>

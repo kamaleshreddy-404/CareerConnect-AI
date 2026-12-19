@@ -424,8 +424,10 @@ CREATE TABLE IF NOT EXISTS career_guidance_reports (
 
 -- ============================================================
 -- INITIAL SEED DATA
--- Password for all seed accounts is: password123
--- BCrypt hash (cost 10): $2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m
+-- Security Note: Seed rows use distinct unguessable BCrypt placeholder hashes
+-- (zero shared or leaked demo passwords stored in SQL).
+-- Initialize local demo passwords via environment variables + DemoAccountInitializer
+-- (see README.md or run scripts/setup-demo-accounts.ps1).
 -- ============================================================
 
 INSERT INTO job_categories (id, name, icon, description) VALUES
@@ -444,13 +446,15 @@ INSERT INTO job_categories (id, name, icon, description) VALUES
 ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 INSERT INTO users (id, name, email, password, phone, role, bio, headline, location, linkedin_url, github_url, is_active) VALUES
-(1, 'System Administrator', 'admin@careerconnect.ai', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543210', 'ADMIN', 'CareerConnect AI System Administrator', 'Platform Administrator', 'Bangalore, India', 'https://linkedin.com/in/careerconnect-admin', 'https://github.com/careerconnect-ai', TRUE),
-(2, 'TechCorp Recruiter', 'recruiter@techcorp.com', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543211', 'RECRUITER', 'Senior Technical Recruiter at TechCorp Innovations', 'Lead Technical Recruiter', 'Bangalore, India', 'https://linkedin.com/in/techcorp-recruiter', '', TRUE),
-(3, 'GlobalSoft HR', 'hr@globalsoft.com', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543212', 'RECRUITER', 'Campus Placement Manager at GlobalSoft Solutions', 'Campus Placement Manager', 'Hyderabad, India', 'https://linkedin.com/in/globalsoft-hr', '', TRUE),
-(4, 'Alex Johnson', 'alex.student@college.edu', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543213', 'JOB_SEEKER', 'Final year Computer Science student specializing in Java Full-Stack & React Web Dev', 'Aspiring Java Full-Stack Developer', 'Bangalore, India', 'https://linkedin.com/in/alexjohnson-dev', 'https://github.com/alexjohnson-dev', TRUE),
-(5, 'Sarah Miller', 'sarah.m@college.edu', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543214', 'JOB_SEEKER', 'Data Science & AI enthusiast looking for Entry-Level ML & Analytics roles', 'B.Tech AI & Data Science Final Year', 'Pune, India', 'https://linkedin.com/in/sarahmiller-ai', 'https://github.com/sarahmiller-ai', TRUE),
-(6, 'Nexus Talent Lead', 'talent@nexusai.com', '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', '9876543215', 'RECRUITER', 'AI Research Hiring Manager at Nexus AI Labs', 'AI Talent Acquisition Lead', 'Pune, India', '', '', TRUE)
-ON DUPLICATE KEY UPDATE email=VALUES(email), password=VALUES(password);
+(1, 'System Administrator', 'admin@careerconnect.ai', '$2a$10$xYrlgXeCUj.Aa8yRLLQyeuG7S8E71fy1iwuU88VTew3Rsazg3Qokm', '9876543210', 'ADMIN', 'CareerConnect AI System Administrator', 'Platform Administrator', 'Bangalore, India', 'https://linkedin.com/in/careerconnect-admin', 'https://github.com/careerconnect-ai', TRUE),
+(2, 'TechCorp Recruiter', 'recruiter@techcorp.com', '$2a$10$.LuEDOzEp/sM9/3BiqOVnec1gZxjMJvs/RIejZfi5BjfCoIUaih0W', '9876543211', 'RECRUITER', 'Senior Technical Recruiter at TechCorp Innovations', 'Lead Technical Recruiter', 'Bangalore, India', 'https://linkedin.com/in/techcorp-recruiter', '', TRUE),
+(3, 'GlobalSoft HR', 'hr@globalsoft.com', '$2a$10$AInJ.b8UwmKmwd19gWluqOACaOdPTwGZ324R5O8sAfFnd7oN6Ni.O', '9876543212', 'RECRUITER', 'Campus Placement Manager at GlobalSoft Solutions', 'Campus Placement Manager', 'Hyderabad, India', 'https://linkedin.com/in/globalsoft-hr', '', TRUE),
+(4, 'Alex Johnson', 'alex.student@college.edu', '$2a$10$JyZJxRXIlUFdlqLpNVrz2OmZPKb2JTqnihVYeft0td7XYAsMAbPN2', '9876543213', 'JOB_SEEKER', 'Final year Computer Science student specializing in Java Full-Stack & React Web Dev', 'Aspiring Java Full-Stack Developer', 'Bangalore, India', 'https://linkedin.com/in/alexjohnson-dev', 'https://github.com/alexjohnson-dev', TRUE),
+(5, 'Sarah Miller', 'sarah.m@college.edu', '$2a$10$1lU3oSMJtDh/elFbHzL0buAF4vETxrKSpSCajMLY0PlJlPDwVrBrG', '9876543214', 'JOB_SEEKER', 'Data Science & AI enthusiast looking for Entry-Level ML & Analytics roles', 'B.Tech AI & Data Science Final Year', 'Pune, India', 'https://linkedin.com/in/sarahmiller-ai', 'https://github.com/sarahmiller-ai', TRUE),
+(6, 'Nexus Talent Lead', 'talent@nexusai.com', '$2a$10$..Nzu/ZxvSQ.czxtfaeoq.NBefLnZL9V0sj9nl3cgFL0vVDngUeyO', '9876543215', 'RECRUITER', 'AI Research Hiring Manager at Nexus AI Labs', 'AI Talent Acquisition Lead', 'Pune, India', '', '', TRUE)
+ON DUPLICATE KEY UPDATE
+  email = VALUES(email),
+  password = IF(password = '$2a$10$usN4.yCvGfbTP.RVuI5YVeAKvPojSjfjexjYoLqGVJagQ5VbrsP5m', VALUES(password), password);
 
 INSERT INTO admin (user_id, permissions) VALUES (1, 'FULL_CONTROL')
 ON DUPLICATE KEY UPDATE permissions=VALUES(permissions);

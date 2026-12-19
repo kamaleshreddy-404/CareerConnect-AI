@@ -118,8 +118,47 @@ public class AuthService {
         return false;
     }
 
-    public boolean resetPasswordLegacy(String email, String newPassword) {
-        if (!SecurityUtil.isValidEmail(email) || !SecurityUtil.isValidPassword(newPassword)) return false;
-        return userDAO.resetPassword(email, newPassword);
+    public String changePassword(int userId, String currentPassword, String newPassword, String clientIp) {
+        if (userId <= 0 || currentPassword == null || currentPassword.isEmpty()) {
+            return "invalid_current_password";
+        }
+        if (SecurityUtil.getPasswordPolicyError(newPassword) != null) {
+            return "weak_password";
+        }
+        if (newPassword.equals(currentPassword)) {
+            return "password_reuse";
+        }
+        if (!userDAO.verifyUserPassword(userId, currentPassword)) {
+            adminDAO.logAudit(userId, "PASSWORD_CHANGE_FAILED", "USER", userId, "Failed current password verification", clientIp);
+            return "invalid_current_password";
+        }
+        if (userDAO.updateUserPassword(userId, newPassword)) {
+            adminDAO.logAudit(userId, "PASSWORD_CHANGED", "USER", userId, "Account password updated securely", clientIp);
+            return "ok";
+        }
+        return "error";
+    }
+
+    /**
+     * Returns a shallow copy of User with the password hash cleared for safe HttpSession storage.
+     */
+    public User sanitizeForSession(User src) {
+        if (src == null) return null;
+        User copy = new User();
+        copy.setId(src.getId());
+        copy.setName(src.getName());
+        copy.setEmail(src.getEmail());
+        copy.setPassword("");
+        copy.setPhone(src.getPhone());
+        copy.setRole(src.getRole());
+        copy.setBio(src.getBio());
+        copy.setProfilePic(src.getProfilePic());
+        copy.setCreatedAt(src.getCreatedAt());
+        copy.setHeadline(src.getHeadline());
+        copy.setLocation(src.getLocation());
+        copy.setLinkedinUrl(src.getLinkedinUrl());
+        copy.setGithubUrl(src.getGithubUrl());
+        copy.setActive(src.isActive());
+        return copy;
     }
 }

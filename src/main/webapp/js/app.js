@@ -79,6 +79,11 @@ function initToastFromUrl() {
     'recruiter_registered': 'Recruiter account created! Check verification status in your portal.',
     'logged_out': 'You have been logged out securely.',
     'password_reset': 'Password reset successful! You can now log in.',
+    'password_changed': 'Account password updated securely.',
+    'invalid_current_password': 'Your current password was incorrect.',
+    'weak_password': 'Password must be 8+ characters with uppercase, lowercase, digit & special char.',
+    'password_mismatch': 'New password and confirmation do not match.',
+    'password_reuse': 'New password must differ from your current password.',
     'applied_success': 'Job application submitted successfully!',
     'already_applied': 'You have already applied for this opening.',
     'job_posted': 'Job posting published successfully!',
@@ -121,7 +126,8 @@ function initToastFromUrl() {
   if (messages[msg]) {
     const isErr = msg.startsWith('invalid_') || msg === 'pdf_too_large' || msg === 'already_applied'
       || msg === 'empty_resume_input' || msg === 'category_in_use' || msg === 'recruiter_unapproved'
-      || msg === 'unauthorized_action' || msg === 'apply_error' || msg === 'error';
+      || msg === 'unauthorized_action' || msg === 'apply_error' || msg === 'error'
+      || msg === 'weak_password' || msg === 'password_mismatch' || msg === 'password_reuse';
     showToast(messages[msg], isErr ? 'info' : 'success');
   }
 }

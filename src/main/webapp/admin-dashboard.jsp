@@ -433,6 +433,40 @@
           </form>
         </div>
 
+        <!-- Admin Security & Change Password -->
+        <div id="security" class="card" style="margin-top: 28px;">
+          <h3 style="font-size: 19px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            🔐 Admin Security &amp; Change Password
+          </h3>
+          <form action="<%= ctx %>/auth/change-password" method="POST">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <div class="grid grid-3">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="admCurPwd" name="currentPassword" autocomplete="current-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('admCurPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Strong Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="admNewPwd" name="newPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="8+ chars (Aa1!)" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('admNewPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="admConfNewPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('admConfNewPwd', this)">Show</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Admin Password</button>
+          </form>
+        </div>
+
       </main>
     </div>
   </div>

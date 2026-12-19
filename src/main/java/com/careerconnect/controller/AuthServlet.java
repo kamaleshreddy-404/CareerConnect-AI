@@ -72,6 +72,9 @@ public class AuthServlet extends HttpServlet {
             case "/reset-password":
                 handleResetPassword(request, response);
                 break;
+            case "/change-password":
+                handleChangePassword(request, response);
+                break;
             default:
                 response.sendRedirect(request.getContextPath() + "/login.jsp");
                 break;
@@ -95,7 +98,7 @@ public class AuthServlet extends HttpServlet {
             } catch (Exception ignored) {}
 
             HttpSession session = request.getSession();
-            session.setAttribute("user", user);
+            session.setAttribute("user", authService.sanitizeForSession(user));
             session.setAttribute("userId", user.getId());
             session.setAttribute("userName", user.getName());
             session.setAttribute("userRole", user.getRole());
@@ -150,8 +153,11 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        if (name.isEmpty() || !SecurityUtil.isValidEmail(email) || !SecurityUtil.isValidPassword(password)) {
-            request.setAttribute("error", "Please enter a valid name, email address, and password (minimum 6 characters).");
+        String pwdErr = SecurityUtil.getPasswordPolicyError(password);
+        if (name.isEmpty() || !SecurityUtil.isValidEmail(email) || pwdErr != null) {
+            request.setAttribute("error", pwdErr != null && !name.isEmpty() && SecurityUtil.isValidEmail(email)
+                    ? pwdErr
+                    : "Please enter a valid name, email address, and strong password (8+ chars with uppercase, lowercase, digit, and special character).");
             request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
@@ -205,8 +211,11 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        if (name.isEmpty() || companyName.isEmpty() || !SecurityUtil.isValidEmail(email) || !SecurityUtil.isValidPassword(password)) {
-            request.setAttribute("error", "Please complete all required recruiter fields (password min 6 chars).");
+        String pwdErr = SecurityUtil.getPasswordPolicyError(password);
+        if (name.isEmpty() || companyName.isEmpty() || !SecurityUtil.isValidEmail(email) || pwdErr != null) {
+            request.setAttribute("error", pwdErr != null && !name.isEmpty() && !companyName.isEmpty() && SecurityUtil.isValidEmail(email)
+                    ? pwdErr
+                    : "Please complete all required recruiter fields with a strong password (8+ chars with uppercase, lowercase, digit, and special character).");
             request.getRequestDispatcher("/register.jsp?tab=recruiter").forward(request, response);
             return;
         }
@@ -268,10 +277,11 @@ public class AuthServlet extends HttpServlet {
             request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
             return;
         }
-        if (!SecurityUtil.isValidPassword(newPassword)) {
+        String pwdErr = SecurityUtil.getPasswordPolicyError(newPassword);
+        if (pwdErr != null) {
             request.setAttribute("resetEmail", email);
             request.setAttribute("demoResetToken", token);
-            request.setAttribute("error", "New password must be between 6 and 128 characters.");
+            request.setAttribute("error", pwdErr);
             request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
             return;
         }
@@ -284,6 +294,39 @@ public class AuthServlet extends HttpServlet {
             request.setAttribute("demoResetToken", token);
             request.setAttribute("error", "Invalid or expired reset token.");
             request.getRequestDispatcher("/forgot-password.jsp").forward(request, response);
+        }
+    }
+
+    private void handleChangePassword(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        HttpSession session = request.getSession(false);
+        User user = (session != null) ? (User) session.getAttribute("user") : null;
+        if (user == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp?msg=login_required");
+            return;
+        }
+
+        String targetPage = "/profile.jsp";
+        if ("ADMIN".equals(user.getRole())) targetPage = "/admin-dashboard.jsp";
+        else if ("RECRUITER".equals(user.getRole())) targetPage = "/recruiter-dashboard.jsp";
+
+        String currentPassword = request.getParameter("currentPassword");
+        String newPassword = request.getParameter("newPassword");
+        String confirmPassword = request.getParameter("confirmPassword");
+
+        if (confirmPassword == null || !confirmPassword.equals(newPassword)) {
+            response.sendRedirect(request.getContextPath() + targetPage + "?msg=password_mismatch#security");
+            return;
+        }
+
+        String status = authService.changePassword(user.getId(), currentPassword, newPassword, SecurityUtil.getClientIp(request));
+        if ("ok".equals(status)) {
+            try {
+                request.changeSessionId();
+            } catch (Exception ignored) {}
+            response.sendRedirect(request.getContextPath() + targetPage + "?msg=password_changed#security");
+        } else {
+            response.sendRedirect(request.getContextPath() + targetPage + "?msg=" + status + "#security");
         }
     }
 }

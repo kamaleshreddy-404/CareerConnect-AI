@@ -304,7 +304,7 @@
         </div>
 
         <!-- Company Profile Management -->
-        <div id="company" class="card">
+        <div id="company" class="card" style="margin-bottom: 28px;">
           <h3 style="font-size: 19px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
             🏢 Company Profile Management
           </h3>
@@ -344,6 +344,40 @@
           <% } else { %>
             <div class="empty-state">Company profile record not linked yet. Contact Platform Admin.</div>
           <% } %>
+        </div>
+
+        <!-- Account Security & Change Password -->
+        <div id="security" class="card">
+          <h3 style="font-size: 19px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            🔐 Recruiter Security &amp; Change Password
+          </h3>
+          <form action="<%= ctx %>/auth/change-password" method="POST">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <div class="grid grid-3">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="recCurPwd" name="currentPassword" autocomplete="current-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recCurPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Strong Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="recNewPwd" name="newPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="8+ chars (Aa1!)" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recNewPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="recConfNewPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('recConfNewPwd', this)">Show</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Recruiter Password</button>
+          </form>
         </div>
 
       </main>

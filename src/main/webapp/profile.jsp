@@ -285,7 +285,7 @@
           <% } %>
         </div>
 
-        <div id="experience" class="card">
+        <div id="experience" class="card" style="margin-bottom: 28px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
             <h3 style="font-size: 19px;">💼 Work Experience &amp; Internships</h3>
             <button type="button" onclick="openModal('addExpModal')" class="btn btn-primary btn-sm">➕ Add Experience</button>
@@ -306,6 +306,40 @@
           <% } } else { %>
             <div class="empty-state">No internships or work experience added yet.</div>
           <% } %>
+        </div>
+
+        <!-- 7. Account Security & Password Update -->
+        <div id="security" class="card">
+          <h3 style="font-size: 19px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+            🔐 Account Security &amp; Change Password
+          </h3>
+          <form action="<%= ctx %>/auth/change-password" method="POST">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <div class="grid grid-3">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="candCurPwd" name="currentPassword" autocomplete="current-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candCurPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Strong Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="candNewPwd" name="newPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="8+ chars (Aa1!)" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candNewPwd', this)">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="candConfNewPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" required>
+                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('candConfNewPwd', this)">Show</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </form>
         </div>
 
       </main>

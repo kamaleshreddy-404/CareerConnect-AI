@@ -55,16 +55,16 @@
             <input type="text" name="token" value="<%= SecurityUtil.h(demoToken) %>" class="form-control" required>
           </div>
           <div class="form-group">
-            <label class="form-label">New Password (min 6 characters)</label>
+            <label class="form-label">New Password (8+ chars: upper, lower, digit &amp; symbol)</label>
             <div class="password-wrap">
-              <input type="password" id="resetNewPwd" name="newPassword" minlength="6" class="form-control" placeholder="Enter new password" required>
+              <input type="password" id="resetNewPwd" name="newPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="Enter new strong password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('resetNewPwd', this)">Show</button>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Confirm New Password</label>
             <div class="password-wrap">
-              <input type="password" id="resetConfirmPwd" name="confirmPassword" minlength="6" class="form-control" placeholder="Repeat new password" required>
+              <input type="password" id="resetConfirmPwd" name="confirmPassword" minlength="8" autocomplete="new-password" class="form-control" placeholder="Repeat new password" required>
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('resetConfirmPwd', this)">Show</button>
             </div>
           </div>

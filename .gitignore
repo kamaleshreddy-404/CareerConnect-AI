@@ -12,3 +12,10 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
+
+# Local environment & demo credentials (never commit)
+.env
+.env.*
+local-demo.env
+*.local.env
+*.local.properties

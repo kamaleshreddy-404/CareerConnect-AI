@@ -73,6 +73,21 @@ class AuthFilterTest {
         assertFalse(chain.called);
     }
 
+    @Test
+    void blocksCandidateFromRecruiterPagesAndRecruiterFromAdminPages() throws Exception {
+        RedirectCapture candRes = new RedirectCapture();
+        ChainCapture candChain = new ChainCapture();
+        new AuthFilter().doFilter(requestFor("/recruiter-dashboard.jsp", "JOB_SEEKER"), candRes.proxy(), candChain.proxy());
+        assertEquals(CONTEXT_PATH + "/login.jsp?msg=unauthorized", candRes.location);
+        assertFalse(candChain.called);
+
+        RedirectCapture recRes = new RedirectCapture();
+        ChainCapture recChain = new ChainCapture();
+        new AuthFilter().doFilter(requestFor("/admin-dashboard.jsp", "RECRUITER"), recRes.proxy(), recChain.proxy());
+        assertEquals(CONTEXT_PATH + "/login.jsp?msg=unauthorized", recRes.location);
+        assertFalse(recChain.called);
+    }
+
     private static HttpServletRequest requestFor(String uri, String role) {
         User user = role == null ? null : userWithRole(role);
         HttpSession session = user == null ? null : proxy(HttpSession.class, (method, args) ->
